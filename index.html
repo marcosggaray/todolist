@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X4ia+zjKQOpib07nmUUJ//QniVi6zrrcKkum5NFRrEY=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tkf5UHdxChA92ONT6Ury5lci/n2Ul8oispA3Bu40/n4=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -417,6 +417,9 @@ body{font-weight:400;letter-spacing:-.005em}
 .att.mini{grid-template-columns:repeat(auto-fill,64px);gap:6px}
 .att .im.add{display:grid;place-items:center;border:1px dashed var(--line2);background:none;cursor:pointer}
 .btool{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex:none}
+.bboards{display:flex;gap:6px;margin-bottom:10px;flex:none;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.bbt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.bbt span{font-size:10.5px;opacity:.55} .bbt.on{background:var(--ink,#111);color:var(--bg,#fff);border-color:transparent} .bbt.add{padding:5px 8px} .bbt svg{width:14px;height:14px}
 .bw{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);-webkit-overflow-scrolling:touch}
 .board{position:relative}
 .bin{position:absolute;left:0;top:0;transform-origin:0 0;background-image:radial-gradient(var(--line2) 1px,transparent 1.2px);background-size:24px 24px}
@@ -859,13 +862,13 @@ function buildNav(){
   tabs.innerHTML = lists().map(l=>`<button class="tab ${v==='list:'+l?'on':''}" data-v="list:${esc(l)}">${esc(l)}<small>${open(l)}</small></button>`).join('')
    + (sheets().length?`<span class="tsep"></span>`+sheets().map(s=>`<button class="tab ${v==='sheet:'+s.id?'on':''}" data-v="sheet:${s.id}">${esc(s.data.name)}</button>`).join(''):'')
    + `<span class="tsep"></span>`
-   + [['calendar','Calendario'],['notes','Pizarra'],['nb','Notas'],['links','Links'],['vault','Contraseñas'],['finances','Finanzas'],['calc','Calculadora'],['conv','Conversor']].map(([k,l])=>`<button class="tab ${v===k?'on':''}" data-v="${k}">${l}</button>`).join('');
+   + [['calendar','Calendario'],['notes','Notas'],['nb','Docs'],['links','Links'],['vault','Contraseñas'],['finances','Finanzas'],['calc','Calculadora'],['conv','Conversor']].map(([k,l])=>`<button class="tab ${v===k?'on':''}" data-v="${k}">${l}</button>`).join('');
   tabs.scrollLeft=sl; $('#navset').classList.toggle('on',v==='settings');
 }
 document.addEventListener('click',e=>{ if(e.target.closest('#navsrch')) openSearch(); });
 function go(v){ if(S.view==='nb'&&v!=='nb') window.NBX?.leave(); if(!String(v).startsWith('sheet:')){ $('#frp')?.remove(); cmTip(null,false); } S.bioTried=false; endEdit(false); closePicker(); closePal(); S.view=v; render(); $('#view').scrollTop=0; if(isMobile()) scrollTo(0,0); const t=$('#tabs .tab.on'); if(t){ const tb=$('#tabs'); tb.scrollLeft=t.offsetLeft-tb.clientWidth/2+t.offsetWidth/2; } }
-function rNb(){ if(window.NBX) return NBX.render(); const v=$('#view'); v.innerHTML='<p class="mut" style="padding:40px;text-align:center">Cargando Notas…</p>';
-  loadScript('notas.js?v='+APP_VER).then(()=>{ if(S.view==='nb'&&window.NBX) NBX.render(); }).catch(()=>{ if(S.view!=='nb') return; v.innerHTML='<p class="mut" style="padding:40px;text-align:center">No se pudo cargar Notas. <button class="btn sm" id="nbretry">Reintentar</button></p>'; $('#nbretry').onclick=()=>{ $('script[src^="notas.js"]')?.remove(); rNb(); }; }); }
+function rNb(){ if(window.NBX) return NBX.render(); const v=$('#view'); v.innerHTML='<p class="mut" style="padding:40px;text-align:center">Cargando Docs…</p>';
+  loadScript('notas.js?v='+APP_VER).then(()=>{ if(S.view==='nb'&&window.NBX) NBX.render(); }).catch(()=>{ if(S.view!=='nb') return; v.innerHTML='<p class="mut" style="padding:40px;text-align:center">No se pudo cargar Docs. <button class="btn sm" id="nbretry">Reintentar</button></p>'; $('#nbretry').onclick=()=>{ $('script[src^="notas.js"]')?.remove(); rNb(); }; }); }
 function render(){
   S.dirty=false; const v=S.view; buildNav();
   const view=$('#view'); view.onclick=null; view.className='';
@@ -1311,15 +1314,39 @@ function openEvent(id,date){
    NOTES (texto + fotos + audios)
    ===================================================================== */
 const bz=()=>ls.get('mgg.bz.'+(isMobile()?'m':'d'),isMobile()?.7:1);
-const maxZ=()=>Math.max(0,...all('note').map(n=>n.data.z||0));
+/* varios tableros de notas: setting 'boards'=[{id,name}]; nota.data.board (sin valor = tablero 'main') */
+const boards=()=>{ const b=setting('boards',null); return Array.isArray(b)&&b.length?b:[{id:'main',name:'General'}]; };
+const noteBoard=n=>{ const id=n.data.board||'main', bs=boards(); return bs.some(b=>b.id===id)?id:bs[0].id; };
+const boardName=id=>(boards().find(b=>b.id===id)||{name:'General'}).name;
+const curBoard=()=>{ const id=ls.get('mgg.board','main'), bs=boards(); return bs.some(b=>b.id===id)?id:bs[0].id; };
+const boardNotes=(id=curBoard())=>all('note').filter(n=>noteBoard(n)===id);
+const maxZ=()=>Math.max(0,...boardNotes().map(n=>n.data.z||0));
+function newBoard(){ prompt2('Nuevo tablero','Nombre (p. ej. Toledo, Casa…)',v=>{ v=v.trim(); if(!v) return; const id=uuid().slice(0,8); setSetting('boards',[...boards(),{id,name:v}]); ls.set('mgg.board',id); render(); }); }
+function boardMenu(id){ const b=boards().find(x=>x.id===id); if(!b) return; const n=boardNotes(id).length, bs=boards();
+  modal(`<h2>${esc(b.name)}</h2><p class="mut" style="font-size:12.5px">${n} nota${n===1?'':'s'}</p>
+   <div class="acts" style="flex-wrap:wrap;justify-content:flex-start;gap:8px">
+    <button class="btn" id="bm_ren">Renombrar</button>
+    <button class="btn" id="bm_l" ${bs[0].id===id?'disabled':''}>← Mover a la izquierda</button><button class="btn" id="bm_r" ${bs[bs.length-1].id===id?'disabled':''}>Mover a la derecha →</button>
+    <button class="btn danger" id="bm_del" ${bs.length<2?'disabled title="Tiene que quedar al menos un tablero"':''}>Eliminar</button></div>
+   <div class="acts"><button class="btn pri" data-close>Cerrar</button></div>`);
+  $('#bm_ren').onclick=()=>prompt2('Renombrar tablero','Nombre',v=>{ v=v.trim(); if(v){ setSetting('boards',boards().map(x=>x.id===id?{...x,name:v}:x)); render(); } },b.name);
+  const mv=d=>{ const a=[...boards()], i=a.findIndex(x=>x.id===id), j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; setSetting('boards',a); closeModal(); render(); };
+  $('#bm_l').onclick=()=>mv(-1); $('#bm_r').onclick=()=>mv(1);
+  $('#bm_del').onclick=()=>{ if(boards().length<2) return; const rest=boards().filter(x=>x.id!==id);
+    confirm2('Eliminar tablero «'+b.name+'»',n?`Se eliminarán también sus ${n} nota${n===1?'':'s'} con sus fotos y audios.`:'Está vacío.',()=>{
+      for(const it of boardNotes(id)){ for(const a of it.data.att||[]) delMedia(it.id,a.id); remove(it.id); }
+      setSetting('boards',rest); ls.set('mgg.board',rest[0].id); render(); }); }; }
+function moveNoteBoard(id){ const bs=boards(), cur=noteBoard(S.items.get(id)); if(bs.length<2) return toast('Crea otro tablero primero (botón +)');
+  modal(`<h2>Mover nota a…</h2><div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">${bs.map(b=>`<button class="btn" data-mb="${esc(b.id)}" ${b.id===cur?'disabled':''} style="justify-content:flex-start">${esc(b.name)}</button>`).join('')}</div><div class="acts"><button class="btn" data-close>Cancelar</button></div>`);
+  $$('[data-mb]').forEach(x=>x.onclick=()=>{ const zt=Math.max(0,...boardNotes(x.dataset.mb).map(n=>n.data.z||0))+1; update(id,{board:x.dataset.mb,z:zt}); closeModal(); toast('Nota movida a «'+boardName(x.dataset.mb)+'»'); }); }
 function notePos(n,i){ const d=n.data; return {x:d.x??(24+(i%4)*300), y:d.y??(24+Math.floor(i/4)*290), w:d.w||270, h:d.h||250, z:d.z||1}; }
-function newNote(){ const w=$('#bw'), z=bz(), k=all('note').length%6*22;
+function newNote(){ const w=$('#bw'), z=bz(), k=boardNotes().length%6*22, bd=curBoard();
   const x=w?Math.round(w.scrollLeft/z)+40+k:40+k, y=w?Math.round(w.scrollTop/z)+40+k:40+k;
-  const n=create('note',{text:'',color:'k',created:new Date().toISOString(),att:[],x,y,w:270,h:250,z:maxZ()+1});
+  const n=create('note',{text:'',color:'k',created:new Date().toISOString(),att:[],x,y,w:270,h:250,z:maxZ()+1,...(bd==='main'?{}:{board:bd})});
   if(S.view!=='notes') go('notes'); else render(); $(`[data-note="${n.id}"] textarea`)?.focus(); return n; }
 function noteHtml(n,p){ const d=n.data, att=d.att||[], ims=att.filter(a=>a.type==='image'), aus=att.filter(a=>a.type==='audio'), rec=S.rec&&S.rec.noteId===n.id;
   return `<div class="note bn" data-note="${n.id}" style="--nc:${NOTECOL[d.color]||NOTECOL.k};left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;z-index:${p.z}">
-   <div class="nh"><span class="grip">⠿</span><span class="d">${new Date(n.updated_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span><span style="flex:1"></span><button class="ib" data-del title="Eliminar">${I('trash')}</button></div>
+   <div class="nh"><span class="grip">⠿</span><span class="d">${new Date(n.updated_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span><span style="flex:1"></span><button class="ib" data-mvb title="Mover a otro tablero">⇄</button><button class="ib" data-del title="Eliminar">${I('trash')}</button></div>
    <textarea placeholder="Escribe…">${esc(d.text)}</textarea>
    ${ims.length||aus.length?`<div class="media">${ims.length?`<div class="att">${ims.map(a=>`<div class="im" data-img="${a.id}"><img data-src="${esc(a.path)}" alt=""></div>`).join('')}</div>`:''}
    ${aus.map(a=>`<div class="aud"><audio controls preload="metadata" data-src="${esc(a.path)}"></audio><button class="ib" data-delatt="${a.id}" title="Eliminar audio">${I('x')}</button></div>`).join('')}</div>`:''}
@@ -1328,14 +1355,16 @@ function noteHtml(n,p){ const d=n.data, att=d.att||[], ims=att.filter(a=>a.type=
     ${Object.entries(NOTECOL).map(([k,c])=>`<button class="cdot ${k===d.color?'on':''}" data-col="${k}" style="--nc:${c}" aria-label="color"></button>`).join('')}</div>
    <i class="rs" title="Cambiar tamaño"></i></div>`; }
 function rNotes(){
-  const ns=all('note').sort((a,b)=>(a.data.created||a.updated_at).localeCompare(b.data.created||b.updated_at));
+  const bd=curBoard(), bs=boards(); const ns=boardNotes(bd).sort((a,b)=>(a.data.created||a.updated_at).localeCompare(b.data.created||b.updated_at));
   const z=bz(); let MX=1800,MY=1200; const pos=ns.map((n,i)=>{ const p=notePos(n,i); MX=Math.max(MX,p.x+p.w+500); MY=Math.max(MY,p.y+p.h+500); return p; });
   const old=$('#bw')?[$('#bw').scrollLeft,$('#bw').scrollTop]:null;
-  $('#view').innerHTML=`<div class="btool"><button class="btn pri" id="nnew">${I('plus')}Nueva nota</button><span class="mut up" style="font-size:10.5px">${ns.length} notas</span><span style="flex:1"></span>
+  $('#view').innerHTML=`<div class="bboards">${bs.map(b=>`<button class="bbt ${b.id===bd?'on':''}" data-board="${esc(b.id)}" title="${b.id===bd?'Clic para renombrar, ordenar o eliminar':''}">${esc(b.name)}<span>${boardNotes(b.id).length}</span></button>`).join('')}<button class="bbt add" id="bnew" title="Nuevo tablero">${I('plus')}</button></div>
+   <div class="btool"><button class="btn pri" id="nnew">${I('plus')}Nueva nota</button><span class="mut up" style="font-size:10.5px">${ns.length} notas</span><span style="flex:1"></span>
    <button class="btn sm" id="nord" title="Colocar todas en cuadrícula">Ordenar</button><button class="tb" data-bz="-1" title="Alejar">−</button><span class="tb txt">${Math.round(z*100)}%</span><button class="tb" data-bz="1" title="Acercar">+</button></div>
    <div class="bw" id="bw"><div class="board" style="width:${MX*z}px;height:${MY*z}px"><div class="bin" id="bin" style="width:${MX}px;height:${MY}px;transform:scale(${z})">${ns.map((n,i)=>noteHtml(n,pos[i])).join('')}</div></div></div>`;
   const bw=$('#bw'); if(old){ bw.scrollLeft=old[0]; bw.scrollTop=old[1]; }
-  $('#nnew').onclick=newNote;
+  $('#nnew').onclick=newNote; $('#bnew').onclick=newBoard;
+  $$('[data-board]').forEach(b=>b.onclick=()=>{ if(b.dataset.board===bd) return boardMenu(bd); ls.set('mgg.board',b.dataset.board); rNotes(); const w=$('#bw'); if(w){ w.scrollLeft=0; w.scrollTop=0; } });
   $$('[data-bz]').forEach(b=>b.onclick=()=>{ ls.set('mgg.bz.'+(isMobile()?'m':'d'),Math.max(.3,Math.min(1.6,Math.round((z+(+b.dataset.bz)*.1)*10)/10))); rNotes(); });
   $('#nord').onclick=()=>ns.forEach((n,i)=>update(n.id,{x:24+(i%4)*300,y:24+Math.floor(i/4)*290}));
   $$('#bin [data-src]').forEach(async el=>{ const u=await mediaSrc(el.dataset.src); if(u) el.src=u; });
@@ -1360,6 +1389,7 @@ function rNotes(){
     el.onclick=e=>{ const c=e.target.closest('[data-col]'); if(c) return update(id,{color:c.dataset.col});
       if(e.target.closest('[data-del]')) return confirm2('Eliminar nota',(S.items.get(id).data.text||'').slice(0,80),()=>{ for(const a of S.items.get(id).data.att||[]) delMedia(id,a.id); remove(id); });
       if(e.target.closest('[data-rec]')) return toggleRec(id);
+      if(e.target.closest('[data-mvb]')) return moveNoteBoard(id);
       const da=e.target.closest('[data-delatt]'); if(da) return confirm2('Eliminar audio','',()=>delMedia(id,da.dataset.delatt));
       const im=e.target.closest('[data-img]'); if(im) return openImage(id,im.dataset.img); };
   });
@@ -2623,8 +2653,8 @@ function searchAll(q){
   for(const sh of sheets()){ const d=sh.data, E=makeEval(d); for(const k in d.cells){ const c=d.cells[k]; if(c.v==null) continue; let v=c.v; if(typeof v==='string'&&v[0]==='='){ try{ v=E.val(...k.split(',').map(Number)); }catch(e){ continue; } } const txt=typeof v==='number'?fmtVal(v,styleOf(d,c).nf):String(v); if(!hit(txt)) continue; const [r,cc]=k.split(',').map(Number);
       out.push({g:'Chuletas',ic:'▦',t:cut(txt),s:`${d.name} · ${addr(r,cc)}`,go:()=>{ go('sheet:'+sh.id); S.sh.a={r,c:cc}; S.sh.f={r,c:cc}; S.sh.forceA=true; render(); drawSel(true); }}); } }
   for(const l of all('link')){ const d=l.data; if(!hit([d.title,d.url,d.group].join(' '))) continue; out.push({g:'Links',ic:'↗',t:cut(d.title||d.url),s:`${d.group||'General'} · ${cut(d.url,60)}`,go:()=>window.open(d.url,'_blank','noopener')}); }
-  for(const n of all('nbook')){ const d=n.data; if(!hit(d.title||'')) continue; out.push({g:'Notas',ic:'✎',t:cut(d.title||'Sin título'),s:`${d.n||1} pág.${d.folder?' · '+d.folder:''}`,go:()=>{ S.nbOpen=n.id; go('nb'); }}); }
-  for(const n of all('note')){ const d=n.data; if(!hit(d.text||'')) continue; out.push({g:'Pizarra',ic:'▢',t:cut((d.text||'').split('\n')[0]||'(nota)'),s:snip(d.text),go:()=>{ go('notes'); setTimeout(()=>{ const el=$(`[data-note="${n.id}"]`); if(el){ el.scrollIntoView({block:'center',inline:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1600); } },80); }}); }
+  for(const n of all('nbook')){ const d=n.data; if(!hit(d.title||'')) continue; out.push({g:'Docs',ic:'✎',t:cut(d.title||'Sin título'),s:`${d.n||1} pág.${d.folder?' · '+d.folder:''}`,go:()=>{ S.nbOpen=n.id; go('nb'); }}); }
+  for(const n of all('note')){ const d=n.data; if(!hit(d.text||'')) continue; out.push({g:'Notas',ic:'▢',t:cut((d.text||'').split('\n')[0]||'(nota)'),s:(boardName(noteBoard(n))+' · ')+snip(d.text),go:()=>{ ls.set('mgg.board',noteBoard(n)); go('notes'); setTimeout(()=>{ const el=$(`[data-note="${n.id}"]`); if(el){ el.scrollIntoView({block:'center',inline:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1600); } },80); }}); }
   const toCal=day=>()=>{ const dd=pD(day); S.cal.y=dd.getFullYear(); S.cal.m=dd.getMonth(); S.cal.sel=day; S.cal.sel2=null; go('calendar'); };
   for(const e of all('event')){ const d=e.data; if(hit([d.title,d.type,d.notes].join(' '))) out.push({g:'Calendario',ic:'◷',t:cut(d.title),s:`${d.type} · ${fD(d.date)}`,go:toCal(d.date)}); }
   for(const e of all('trip')){ const d=e.data; if(hit([d.from,d.to,d.mode,d.note,'viaje'].join(' '))) out.push({g:'Calendario',ic:'✈',t:`${d.from} → ${d.to}`,s:`Viaje · ${fD(d.date)}${d.time?' '+d.time:''} · ${d.booked?'reservado':'sin reservar'}`,go:toCal(d.date)}); }
@@ -2638,7 +2668,7 @@ function openSearch(){
   modal(`<div class="srow">${I('search')}<input id="gq" placeholder="Buscar en tareas, chuletas, links, notas, calendario…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div id="gres" class="gres"><p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p></div>`,'srch');
   const inp=$('#gq'), box=$('#gres'); let res=[], sel=0, tm;
   const draw=()=>{ if(!inp.value.trim()){ box.innerHTML='<p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p>'; res=[]; return; }
-    const all_=searchAll(inp.value); const G=['Tareas','Chuletas','Links','Notas','Pizarra','Calendario','Contraseñas']; res=[]; let h='';
+    const all_=searchAll(inp.value); const G=['Tareas','Chuletas','Links','Notas','Docs','Calendario','Contraseñas']; res=[]; let h='';
     for(const g of G){ const xs=all_.filter(x=>x.g===g).sort((a,b)=>(a.rank||0)-(b.rank||0)); if(!xs.length) continue; const lim=g==='Tareas'?12:8;
       h+=`<div class="gg">${g} <span>${xs.length}</span></div>`; for(const x of xs.slice(0,lim)){ h+=`<div class="gi ${x.lock?'lk':''}" data-i="${res.length}"><span class="gic">${x.ic}</span><div><b>${hlq(esc(x.t),inp.value)}</b>${x.s?`<small>${hlq(esc(x.s),inp.value)}</small>`:''}</div></div>`; res.push(x); }
       if(xs.length>lim) h+=`<div class="gmore">+${xs.length-lim} más · afina la búsqueda</div>`; }
@@ -3196,7 +3226,7 @@ async function pushRefresh(){ try{ if(!S.cloud||!ls.get('mgg.push.on',false)||!p
     await pushSave(sub); }catch(e){ console.warn('avisos',e); } }
 
 /* ---- actualización automática: si hay una versión nueva publicada, recarga ---- */
-const APP_VER='202611221850';
+const APP_VER='202611291811';
 async function checkUpdate(){ try{ if(!navigator.onLine||location.protocol==='file:') return; const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER='(\d+)'/); if(!m||m[1]===APP_VER||m[1]<APP_VER) return;
   if(S.editor||S.modal||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ toast('Hay una versión nueva: se aplicará al recargar'); return; }
   if(sessionStorage.getItem('mgg.upd')===m[1]) return; sessionStorage.setItem('mgg.upd',m[1]); location.reload(); }catch(e){} }

@@ -109,7 +109,7 @@ function libHTML(){ const F=setting('nbFolders',[])||[], q=NB.q.trim().toLowerCa
   let L=metas().filter(m=>(NB.folder==='*'||(NB.folder==='★'?m.data.fav:(m.data.folder||'')===NB.folder))&&(!q||String(m.data.title||'').toLowerCase().includes(q)));
   L.sort(NB.sort==='name'?(a,b)=>String(a.data.title).localeCompare(String(b.data.title),'es',{numeric:true}):NB.sort==='new'?(a,b)=>String(b.data.created||'').localeCompare(String(a.data.created||'')):(a,b)=>String(b.data.updated||'').localeCompare(String(a.data.updated||'')));
   const chip=(k,l)=>`<button class="nbchip ${NB.folder===k?'on':''}" data-nbf="${esc(k)}">${l}</button>`;
-  return `<div class="nblh"><h2>Notas</h2><input class="inp" id="nb_q" placeholder="Buscar" value="${esc(NB.q)}"><select class="inp" id="nb_sort"><option value="upd">Recientes</option><option value="new">Creación</option><option value="name">Nombre</option></select>
+  return `<div class="nblh"><h2>Docs</h2><input class="inp" id="nb_q" placeholder="Buscar" value="${esc(NB.q)}"><select class="inp" id="nb_sort"><option value="upd">Recientes</option><option value="new">Creación</option><option value="name">Nombre</option></select>
      <div class="nbnew"><button class="btn pri sm" id="nb_new">${ic('plus')} Nueva</button><button class="btn sm" id="nb_imp">Importar PDF / imagen</button><input type="file" id="nb_file" accept="application/pdf,image/*" multiple hidden></div></div>
    <div class="nbchips">${chip('*','Todas')}${chip('★','★ Favoritas')}${F.map(f=>chip(f,esc(f))).join('')}<button class="nbchip add" id="nb_addf">+ Carpeta</button></div>
    <div class="nbgrid">${L.map(m=>{ const d=m.data; return `<div class="nbcard" data-nbo="${m.id}"><div class="nbcov">${d.thumb?`<img src="${esc(d.thumb)}" alt="">`:`<span>${esc(TPL[d.tpl]||'')}</span>`}${d.fav?'<i class="nbfav">★</i>':''}</div>
@@ -192,7 +192,8 @@ function buildEditor(){ const m=meta(NB.id), root=$('#nbroot'); if(!root) return
      <button class="nbt" id="nb_more" title="Más">${ic('more')}</button>
    </div>
    <div class="nbopts" id="nb_opts"></div>
-   <div class="nbsc" id="nbsc"><div class="nbpages" id="nbpg"></div></div>
+   <div class="nbscw"><div class="nbsc" id="nbsc"><div class="nbpages" id="nbpg"></div></div>
+     <div class="nbpager" id="nb_pager"><button class="nbt" data-pgo="-1" title="Página anterior (←)">‹</button><span id="nb_pgn"></span><button class="nbt" data-pgo="1" title="Página siguiente (→)">›</button></div></div>
    <div class="nbaup" id="nb_aup" style="display:none"></div>
    <div class="nbselbar" id="nb_selbar" style="display:none"></div>`;
   bindEditor(); layout(true); renderOpts(); updUndo(); if(NB.auOpen) renderAudio(); }
@@ -234,7 +235,11 @@ function paintVisible(){ if(!NB.doc||gest) return; const dpr=Math.min(2.5,device
   curPage(); }
 function paintInk(d,p,skip){ const ink=d.querySelector('.ink'); if(!ink||ink.width<2) return; const c=ink.getContext('2d'), k=ink.width/p.w; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,ink.width,ink.height); renderInk(c,p,k,{skip}); }
 function inkDirty(pid){ const d=pageEl(pid), p=pageOf(pid); if(d&&p&&NB.rendered.has(pid)) paintInk(d,p,NB.sel&&NB.sel.pid===pid&&NB.sel.drag?new Set(NB.sel.ids):null); }
-function curPage(){ const sc=$('#nbsc'); if(!sc) return; const mid=sc.getBoundingClientRect().top+sc.clientHeight/2; let best=0,bd=1e9; $$('#nbpg .nbp').forEach((d,i)=>{ const r=d.getBoundingClientRect(); const dd=r.top>mid?r.top-mid:r.bottom<mid?mid-r.bottom:0; if(dd<bd){ bd=dd; best=i; } }); NB.cur=best; }
+function curPage(){ const sc=$('#nbsc'); if(!sc) return; const mid=sc.getBoundingClientRect().top+sc.clientHeight/2; let best=0,bd=1e9; $$('#nbpg .nbp').forEach((d,i)=>{ const r=d.getBoundingClientRect(); const dd=r.top>mid?r.top-mid:r.bottom<mid?mid-r.bottom:0; if(dd<bd){ bd=dd; best=i; } }); NB.cur=best; updPager(); }
+function updPager(){ const pg=$('#nb_pager'); if(!pg||!NB.doc) return; const n=NB.doc.pages.length; pg.style.display=n>1?'':'none'; $('#nb_pgn').textContent=(NB.cur+1)+' / '+n; }
+function stepPage(dir){ if(!NB.doc) return; const sc=$('#nbsc'), ds=$$('#nbpg .nbp'); if(!sc||!ds.length) return; curPage(); let i=NB.cur;
+  if(dir<0){ const d=ds[i]; if(!(d&&d.offsetTop-12<sc.scrollTop-20)) i--; } else i++;
+  i=Math.max(0,Math.min(ds.length-1,i)); scrollToPage(i); NB.cur=i; updPager(); }
 function setZoom(z,cx,cy){ const sc=$('#nbsc'); if(!sc) return; z=Math.max(.5,Math.min(5,z)); const r=sc.getBoundingClientRect(); cx=cx??r.left+r.width/2; cy=cy??r.top+r.height/2;
   const ox=sc.scrollLeft+cx-r.left, oy=sc.scrollTop+cy-r.top, f=z/NB.zoom; NB.zoom=z; layout(); sc.scrollLeft=ox*f-(cx-r.left); sc.scrollTop=oy*f-(cy-r.top); paintVisible(); }
 
@@ -465,7 +470,7 @@ async function exportPPTX(doc,title){ toast('Preparando PowerPoint…'); try{ aw
 
 /* ---------- acciones de la barra ---------- */
 function setTool(t){ NB.tool=t; ls.set('mgg.nb.tool',t); $$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t)); if(t!=='lasso'&&NB.sel){ NB.sel=null; drawSelBox(); } $('#nbsc')?.setAttribute('data-tool',t); renderOpts(); }
-function onClick(e){ const t=e.target.closest('[data-tool]'); if(t) return setTool(t.dataset.tool);
+function onClick(e){ const pgo=e.target.closest('[data-pgo]'); if(pgo) return stepPage(+pgo.dataset.pgo); const t=e.target.closest('[data-tool]'); if(t) return setTool(t.dataset.tool);
   const c=e.target.closest('[data-col]'); if(c){ NB.col[NB.tool]=c.dataset.col; ls.set('mgg.nb.col',NB.col); return renderOpts(); }
   const w=e.target.closest('[data-wi]'); if(w){ NB.wi[NB.tool]=+w.dataset.wi; ls.set('mgg.nb.wi',NB.wi); return renderOpts(); }
   const em=e.target.closest('[data-erm]'); if(em){ NB.erMode=em.dataset.erm; ls.set('mgg.nb.erm',NB.erMode); return renderOpts(); }
@@ -491,7 +496,8 @@ document.addEventListener('keydown',e=>{ if(S.view!=='nb'||NB.mode!=='ed'||S.mod
   if(ctrl&&k==='c'&&NB.sel){ e.preventDefault(); return selAction('copy'); } if(ctrl&&k==='x'&&NB.sel){ e.preventDefault(); return selAction('cut'); } if(ctrl&&k==='v'&&NB.clip){ e.preventDefault(); return paste(); } if(ctrl&&k==='d'&&NB.sel){ e.preventDefault(); return selAction('dup'); }
   if((k==='delete'||k==='backspace')&&NB.sel){ e.preventDefault(); return selAction('del'); } if(k==='escape'){ if(NB.sel){ NB.sel=null; drawSelBox(); } return; }
   if(ctrl&&(k==='+'||k==='=')){ e.preventDefault(); return setZoom(NB.zoom*1.2); } if(ctrl&&k==='-'){ e.preventDefault(); return setZoom(NB.zoom/1.2); } if(ctrl&&k==='0'){ e.preventDefault(); NB.zoom=1; layout(); return paintVisible(); }
-  if(ctrl||e.altKey) return; const map={p:'pen',h:'hl',s:'shape',e:'er',l:'lasso',t:'text'}; if(map[k]){ e.preventDefault(); return setTool(map[k]); }
+  if(ctrl||e.altKey) return; if(k==='arrowright'||k==='pagedown'||k==='arrowleft'||k==='pageup'){ e.preventDefault(); return stepPage(k==='arrowright'||k==='pagedown'?1:-1); }
+  const map={p:'pen',h:'hl',s:'shape',e:'er',l:'lasso',t:'text'}; if(map[k]){ e.preventDefault(); return setTool(map[k]); }
   if(k===' '&&!spaceHand){ spaceHand=true; $('#nbsc')?.setAttribute('data-tool','hand'); e.preventDefault(); } });
 document.addEventListener('keyup',e=>{ if(e.key===' '&&spaceHand){ spaceHand=false; $('#nbsc')?.setAttribute('data-tool',NB.tool); } });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); });
@@ -536,6 +542,9 @@ const css=document.createElement('style'); css.textContent=`
 .nbsb{position:absolute;border:1.5px dashed #1f5fd1;background:rgba(31,95,209,.05);pointer-events:none;border-radius:3px} .nbsb .nbh{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #1f5fd1}
 .nbselbar{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--surface,#fff);border:1px solid var(--line2);border-radius:12px;padding:6px 8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:5;max-width:calc(100% - 20px);overflow-x:auto}
 .nbr.ed{position:relative}
+.nbscw{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.nbpager{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:2px;background:var(--surface,#fff);border:1px solid var(--line2);border-radius:12px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.15);z-index:4;font-size:12px;font-variant-numeric:tabular-nums;user-select:none}
+.nbpager .nbt{font-size:20px;line-height:1;min-width:34px;height:34px} .nbpager span{min-width:52px;text-align:center}
 .nbtxed{position:absolute;z-index:4;border:1px dashed #1f5fd1;background:rgba(255,255,255,.85);resize:none;overflow:hidden;padding:0 2px;margin:0;outline:none;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:1.3em}
 .nbaup{border-top:1px solid var(--line);background:var(--surface,#fff);padding:8px 10px calc(8px + env(safe-area-inset-bottom));flex:none} .aur{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none} .aup{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;flex-wrap:wrap} .aup input[type=range]{flex:1;min-width:120px}
 .nbload{padding:40px;text-align:center;color:var(--mut)}
