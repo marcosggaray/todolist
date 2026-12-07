@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EKvu49f3R07IFgJ44O2GET4MhaXMkNK/PmmjRInLvQM=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-E9JyIuMOrFAH95Ykb1rhNYsuklot1Mm3JBfp3m3pIgg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -191,6 +191,35 @@ table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed;width:10
 .rec::before{content:"";width:7px;height:7px;background:var(--bad);animation:pl 1s infinite}
 .lbox{max-width:min(92vw,1200px)!important;padding:12px!important}
 .lbox img{max-width:100%;max-height:78vh;display:block;margin:0 auto}
+/* pantalla de carga */
+#splash{position:fixed;inset:0;z-index:400;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .3s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .brand{flex:none}
+.spbar{width:min(240px,62vw);height:3px;background:var(--line,rgba(127,127,127,.2));border-radius:3px;overflow:hidden}
+.spbar i{display:block;height:100%;width:6%;background:var(--ink);border-radius:3px;transition:width .35s ease}
+.sptx{font-size:12px;color:var(--mut);letter-spacing:.02em;min-height:16px;font-variant-numeric:tabular-nums}
+/* lista móvil sin límite: solo se pintan las tarjetas visibles */
+.tcards .tc{content-visibility:auto;contain-intrinsic-size:auto 110px}
+/* visor de fotos a pantalla completa */
+.pv{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;color:#fff;outline:none;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:contain;animation:pvin .16s ease-out}
+@keyframes pvin{from{opacity:0}to{opacity:1}}
+.pvbar{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;flex:none;position:relative;z-index:2;transition:opacity .2s}
+.pvn{font-size:13px;font-variant-numeric:tabular-nums;opacity:.85;min-width:44px}
+.pvt{flex:1;min-width:0;font-size:12.5px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvb{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;background:rgba(255,255,255,.08);border:0;cursor:pointer;font-size:26px;line-height:1;text-decoration:none;flex:none}
+.pvb:hover{background:rgba(255,255,255,.18)}
+.pvb svg.i{width:19px;height:19px}
+.pvs{flex:1;position:relative;overflow:hidden;cursor:zoom-in}
+.pvs.z{cursor:grab}
+.pvs img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .15s}
+.pvs img.ok{opacity:1}
+.pvs.anim img{transition:transform .22s ease,opacity .15s}
+.pvl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.6;pointer-events:none}
+.pva{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pva:hover{background:rgba(255,255,255,.22)}
+.pva.l{left:12px}.pva.r{right:12px}
+.pv.hide .pvbar,.pv.hide .pva{opacity:0;pointer-events:none}
+@media (hover:none){.pva{display:none}}
 
 /* ---------- sheets (chuletas) ---------- */
 .shtool{display:flex;align-items:center;gap:2px;flex-wrap:wrap;border:1px solid var(--line2);border-bottom:0;padding:4px 6px;background:var(--bg);flex:none}
@@ -341,7 +370,6 @@ table.sh{border-collapse:collapse;table-layout:fixed;font-family:Calibri,Carlito
 body{font-weight:400;letter-spacing:-.005em}
 .nav{background:var(--surface)}
 .brand{font-weight:700;font-size:17px;letter-spacing:.18em;display:flex;align-items:center;gap:6px}
-.brand::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
 .tab{font-weight:500;font-size:11.5px}
 .tab.on{border-bottom:2px solid var(--acc);margin-bottom:-1px}
 .tsep{width:1px;height:18px;background:var(--line2);flex:none}
@@ -677,6 +705,8 @@ td .bk{margin:0}
 </style>
 </head>
 <body>
+<div id="splash"><div class="brand">TO DO LIST</div><div class="spbar"><i id="spfill"></i></div><div class="sptx" id="sptx">Cargando la app…</div><button class="btn sm" id="spretry" hidden>Recargar</button></div>
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('mgg.theme')||'"light"')}catch(e){}</script>
 <div id="app">
   <header class="nav">
     <div class="brand">TO DO LIST</div>
@@ -738,7 +768,7 @@ async function loadScript(srcs,sri){ let err; for(const src of [].concat(srcs)){
 function loadScript0(src){ return new Promise((res,rej)=>{ if($(`script[src="${src}"]`)) return res(); const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar '+src)); document.head.appendChild(s); }); }
 async function copy(t){ try{ await navigator.clipboard.writeText(String(t??'')); }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } toast('Copiado'); }
 const P={
-  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', plus:'<path d="M12 4v16M4 12h16"/>', x:'<path d="M5 5l14 14M19 5 5 19"/>',
+  dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', plus:'<path d="M12 4v16M4 12h16"/>', x:'<path d="M5 5l14 14M19 5 5 19"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   copy:'<rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/>', eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -1122,21 +1152,21 @@ function closePicker(){ if(!S.picker) return; S.picker.el.remove(); if(S.picker.
 document.addEventListener('keydown',e=>{ if(S.picker) S.picker.key(e); },true);
 function mobileCards(){
   const t=S.t; if(!t.rows.length) return `<div class="empty">${t.q?'Sin coincidencias':'No hay tareas con estos filtros'}</div>`;
-  const rows=t.rows.slice(0,t.mlimit||150);
+  const rows=t.rows;
   return `<div class="tcards">${rows.map(it=>{ const d=it.data; return `<div class="tc ${d.status==='Finished'?'fi':''} ${d.high?'hi':''}" data-id="${it.id}">
    <div class="tp"><span>${esc(d.n)}</span>${d.high?'<span class="hb">!</span>':''}${(n=>n?`<span class="pc">${I('cam')}${n}</span>`:'')((d.att||[]).filter(a=>a.type==='image').length)}<span style="flex:1"></span>${(i=>i?`<span class="bdg ${i.c}">${i.t}</span>`:'')(dlInfo(d))}</div>
    <div class="tt">${esc(d.task)||'<i class="mut">(sin título)</i>'}</div>${d.comments?`<div class="tm">${esc(d.comments)}</div>`:''}
    <div class="bt"><span class="bdg big ${STK[d.status]||'k-ns'}" data-cyc>${esc(d.status)}</span><span class="mut">${d.due?'Vence '+fD(d.due):''}</span></div></div>`; }).join('')}
-   ${t.rows.length>rows.length?`<button class="btn" data-mmore style="margin:16px auto">Ver más (${t.rows.length-rows.length})</button>`:''}</div>`;
+</div>`;
 }
-function bindCards(h){ h.onclick=e=>{ if(e.target.closest('[data-mmore]')){ S.t.mlimit=(S.t.mlimit||150)+300; return renderGrid(); } const c=e.target.closest('.tc'); if(!c) return;
+function bindCards(h){ h.onclick=e=>{ const c=e.target.closest('.tc'); if(!c) return;
   if(e.target.closest('[data-cyc]')){ const it=S.items.get(c.dataset.id), o=['Not started','Ongoing','Finished','Standby'], nx=o[(o.indexOf(it.data.status)+1)%4]; setField(it.id,'status',nx); toast(nx); return; } openTaskSheet(c.dataset.id); }; }
 function drawSheetPics(id){
   const box=$('#f_pics'); if(!box) return; const it=S.items.get(id); const ims=(it.data.att||[]).filter(a=>a.type==='image');
   box.innerHTML=ims.map(a=>`<div class="im" data-img="${a.id}"><img data-src="${esc(a.path)}" alt=""></div>`).join('')+`<label class="im add" title="Añadir foto">${I('cam')}<input type="file" accept="image/*" multiple hidden></label>`;
   $$('[data-src]',box).forEach(async el=>{ const u=await mediaSrc(el.dataset.src); if(u) el.src=u; });
   $('input',box).onchange=async e=>{ for(const f of e.target.files) await addMedia(id,await shrinkImage(f),'image'); drawSheetPics(id); };
-  $$('[data-img]',box).forEach(el=>el.onclick=async()=>{ const a=(S.items.get(id).data.att||[]).find(x=>x.id===el.dataset.img); const u=await mediaSrc(a.path); window.open(u||'#','_blank'); });
+  $$('[data-img]',box).forEach(el=>el.onclick=()=>openImage(id,el.dataset.img));
 }
 function openTaskSheet(id){
   const it=id?S.items.get(id):null; const d=it?{...it.data}:{list:S.view.startsWith('list:')?S.t.list:lists()[0],task:'',comments:'',start:todayISO(),due:'',project:'',high:false,status:'Not started'};
@@ -1167,7 +1197,7 @@ function openTaskPhotos(id){
   $$('.mdl [data-src]').forEach(async el=>{ const u=await mediaSrc(el.dataset.src); if(u) el.src=u; });
   const add=async files=>{ for(const f of files) await addMedia(id,await shrinkImage(f),'image'); openTaskPhotos(id); };
   $('#tp_add').onchange=e=>add([...e.target.files]);
-  $$('.mdl [data-img]').forEach(el=>el.onclick=()=>openImage(id,el.dataset.img,()=>openTaskPhotos(id)));
+  $$('.mdl [data-img]').forEach(el=>el.onclick=()=>openImage(id,el.dataset.img));
   const onp=e=>{ const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/')); if(fs.length){ e.preventDefault(); add(fs); } };
   document.addEventListener('paste',onp); S.modalClean=()=>document.removeEventListener('paste',onp);
 }
@@ -1425,11 +1455,67 @@ async function toggleRec(noteId){
   mr.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); const r=S.rec; clearInterval(r.iv); S.rec=null; const blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/webm').split(';')[0]}); if(blob.size) await addMedia(noteId,blob,'audio',{dur:(Date.now()-r.t0)/1000}); render(); };
   mr.start(250); S.rec={mr,noteId,t0:Date.now(),iv:setInterval(()=>{ const b=$(`[data-note="${noteId}"] [data-rec]`); if(b&&S.rec){ const s=Math.round((Date.now()-S.rec.t0)/1000); b.classList.add('rec'); b.textContent=`${Math.floor(s/60)}:${pad(s%60)} · Detener`; } },250)};
 }
-async function openImage(noteId,attId,back){
-  const a=(S.items.get(noteId).data.att||[]).find(x=>x.id===attId); if(!a) return; const u=await mediaSrc(a.path);
-  modal(`<img src="${u||''}" alt=""><div class="acts"><a class="btn l" href="${u||'#'}" download="foto.jpg">Descargar</a><button class="btn danger" id="im_del">Eliminar</button><button class="btn pri" data-close>Cerrar</button></div>`,'lbox');
-  $('#im_del').onclick=()=>{ delMedia(noteId,attId); closeModal(); if(back) setTimeout(back,50); };
-  if(back) $$('.mdl [data-close]').forEach(b=>b.addEventListener('click',()=>setTimeout(back,50)));
+/* ---- visor de fotos a pantalla completa: pellizcar/doble toque para zoom, deslizar para pasar, abajo para cerrar ---- */
+function photoViewer(items,start=0,opt={}){
+  items=(items||[]).filter(x=>x&&x.path); if(!items.length) return; closeViewer(true);
+  let i=Math.max(0,Math.min(items.length-1,start)), sc=1, tx=0, ty=0, W=0, H=0, iw=0, ih=0, tok=0;
+  const o=document.createElement('div'); o.className='pv'; o.tabIndex=-1;
+  o.innerHTML=`<div class="pvbar"><span class="pvn"></span><span class="pvt">${esc(opt.title||'')}</span><a class="pvb" data-pvdl title="Descargar">${I('dl')}</a>${opt.onDelete?`<button class="pvb" data-pvdel title="Eliminar">${I('trash')}</button>`:''}<button class="pvb" data-pvx title="Cerrar (Esc)">${I('x')}</button></div>
+   <div class="pvs"><img alt="" draggable="false"><div class="pvl"></div></div>${items.length>1?'<button class="pva l" data-pvp title="Anterior">‹</button><button class="pva r" data-pvf title="Siguiente">›</button>':''}`;
+  document.body.appendChild(o); const st=$('.pvs',o), im=$('img',st), ld=$('.pvl',st), dl=$('[data-pvdl]',o);
+  const fit=()=>{ const r=st.getBoundingClientRect(); W=r.width; H=r.height; iw=im.offsetWidth; ih=im.offsetHeight; };
+  const clamp=()=>{ const mx=Math.max(0,(iw*sc-W)/2), my=Math.max(0,(ih*sc-H)/2); tx=Math.max(-mx,Math.min(mx,tx)); ty=Math.max(-my,Math.min(my,ty)); };
+  const apply=(anim)=>{ st.classList.toggle('anim',!!anim); st.classList.toggle('z',sc>1.01); im.style.transform=`translate(${tx-iw*sc/2}px,${ty-ih*sc/2}px) scale(${sc})`; };
+  const zoomAt=(ns,cx,cy,anim)=>{ ns=Math.max(1,Math.min(6,ns)); const px=cx-W/2, py=cy-H/2; tx=px-(px-tx)*ns/sc; ty=py-(py-ty)*ns/sc; sc=ns; if(sc===1){ tx=0; ty=0; } clamp(); apply(anim); };
+  const show=async(k)=>{ i=(k+items.length)%items.length; sc=1; tx=0; ty=0; const my=++tok; const it=items[i];
+    $('.pvn',o).textContent=items.length>1?`${i+1} / ${items.length}`:''; im.classList.remove('ok'); ld.textContent='Cargando…';
+    const u=await mediaSrc(it.path); if(my!==tok) return;
+    if(!u){ ld.textContent='No se pudo cargar la foto'; im.removeAttribute('src'); return; }
+    im.onload=()=>{ if(my!==tok) return; ld.textContent=''; fit(); apply(false); im.classList.add('ok'); };
+    im.src=u; dl.href=u; dl.setAttribute('download',`foto-${i+1}.${/png/.test(u.slice(0,30))?'png':'jpg'}`);
+    [i-1,i+1].forEach(j=>{ const n=items[(j+items.length)%items.length]; if(n) mediaSrc(n.path); }); };
+  // gestos
+  const pts=new Map(); let g=null, lastTap=0, moved=false;
+  const mid=()=>{ const a=[...pts.values()]; return {x:(a[0].x+(a[1]||a[0]).x)/2, y:(a[0].y+(a[1]||a[0]).y)/2, d:a[1]?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}; };
+  const rel=e=>{ const r=st.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+  st.addEventListener('pointerdown',e=>{ st.setPointerCapture?.(e.pointerId); pts.set(e.pointerId,rel(e)); moved=false; const m=mid(); g={x:m.x,y:m.y,d:m.d,sc,tx,ty,n:pts.size,t:Date.now()}; st.classList.remove('anim'); });
+  st.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!g) return; pts.set(e.pointerId,rel(e)); const m=mid();
+    if(Math.hypot(m.x-g.x,m.y-g.y)>6) moved=true;
+    if(pts.size>=2&&g.n>=2&&g.d){ const ns=Math.max(1,Math.min(6,g.sc*m.d/g.d)); const px=g.x-W/2, py=g.y-H/2; tx=px-(px-g.tx)*ns/g.sc+(m.x-g.x); ty=py-(py-g.ty)*ns/g.sc+(m.y-g.y); sc=ns; clamp(); apply(); return; }
+    if(pts.size>=2){ const mm=mid(); g={x:mm.x,y:mm.y,d:mm.d,sc,tx,ty,n:pts.size,t:g.t}; return; }
+    if(sc>1.01){ tx=g.tx+(m.x-g.x); ty=g.ty+(m.y-g.y); clamp(); apply(); }
+    else { const dx=m.x-g.x, dy=m.y-g.y; if(Math.abs(dy)>Math.abs(dx)&&dy>0){ tx=0; ty=dy; o.style.background=`rgba(0,0,0,${Math.max(.3,1-dy/500)})`; } else { tx=dx; ty=0; } apply(); } });
+  const end=e=>{ if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if(pts.size){ const m=mid(); g={x:m.x,y:m.y,d:m.d,sc,tx,ty,n:pts.size,t:g?g.t:Date.now()}; return; }
+    const G=g; g=null; if(!G) return; o.style.background='';
+    if(G.n===1&&sc<=1.01&&moved){ const dx=tx, dy=ty;
+      if(dy>110) return closeViewer();
+      if(items.length>1&&Math.abs(dx)>70){ return show(i+(dx<0?1:-1)); }
+      tx=0; ty=0; apply(true); return; }
+    if(sc<1.02&&sc!==1){ sc=1; tx=0; ty=0; apply(true); }
+    if(!moved&&G.n===1&&Date.now()-G.t<300){ const now=Date.now(), p=rel(e);
+      if(now-lastTap<300){ lastTap=0; clearTimeout(end.t); zoomAt(sc>1.01?1:2.5,p.x,p.y,true); }
+      else { lastTap=now; clearTimeout(end.t); end.t=setTimeout(()=>{ if(sc<=1.01&&e.pointerType!=='mouse') o.classList.toggle('hide'); },300); } } };
+  st.addEventListener('pointerup',end); st.addEventListener('pointercancel',end);
+  st.addEventListener('wheel',e=>{ e.preventDefault(); const p=rel(e); zoomAt(sc*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),p.x,p.y); },{passive:false});
+  // botones y teclado
+  o.addEventListener('click',e=>{ if(e.target.closest('[data-pvx]')) closeViewer(); else if(e.target.closest('[data-pvp]')) show(i-1); else if(e.target.closest('[data-pvf]')) show(i+1);
+    else if(e.target.closest('[data-pvdel]')){ const it=items[i]; confirmDel(it); } });
+  const confirmDel=it=>{ if(!window.confirm('¿Eliminar esta foto?')) return; opt.onDelete(it); items.splice(i,1); if(!items.length) return closeViewer(); show(Math.min(i,items.length-1)); };
+  const key=e=>{ if(!$('.pv')) return; const k=e.key; if(k==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeViewer(); return; }
+    e.stopImmediatePropagation(); if(k==='ArrowLeft'){ e.preventDefault(); show(i-1); } else if(k==='ArrowRight'){ e.preventDefault(); show(i+1); }
+    else if(k==='+'||k==='='){ zoomAt(sc*1.4,W/2,H/2,true); } else if(k==='-'){ zoomAt(sc/1.4,W/2,H/2,true); } else if(k==='0'){ zoomAt(1,W/2,H/2,true); } };
+  const rs=()=>{ fit(); clamp(); apply(); };
+  document.addEventListener('keydown',key,true); window.addEventListener('resize',rs);
+  // botón «atrás» del móvil cierra el visor en vez de salir de la app
+  let hist=false; try{ history.pushState({pv:1},''); hist=true; }catch(_){}
+  const pop=()=>{ hist=false; closeViewer(); }; window.addEventListener('popstate',pop);
+  S.viewer={o,clean:(silent)=>{ tok++; document.removeEventListener('keydown',key,true); window.removeEventListener('resize',rs); window.removeEventListener('popstate',pop); if(hist&&!silent){ hist=false; try{ history.back(); }catch(_){} } opt.onClose&&opt.onClose(); }};
+  o.focus({preventScroll:true}); show(i);
+}
+function closeViewer(silent){ const v=S.viewer; if(!v) return; S.viewer=null; v.o.remove(); v.clean(silent); }
+function openImage(ownerId,attId){
+  const ims=(S.items.get(ownerId)?.data.att||[]).filter(a=>a.type==='image'); const k=ims.findIndex(a=>a.id===attId); if(k<0) return;
+  photoViewer(ims.map(a=>({path:a.path,id:a.id})),k,{onDelete:it=>delMedia(ownerId,it.id)});
 }
 
 /* =====================================================================
@@ -1761,8 +1847,7 @@ function togglePin(id){ let on=false; SHP.sel=null; shMut(d=>{ const p=(d.pics||
 document.addEventListener('pointerdown',e=>{ if(SHP.sel&&!e.target.closest('.shp')){ SHP.sel=null; $$('.shp.on').forEach(x=>x.classList.remove('on')); } },true);
 document.addEventListener('keydown',e=>{ if(!SHP.sel||!S.view.startsWith('sheet:')||S.modal||S.editor) return; if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); delPic(SHP.sel); } else if(e.key==='Escape'){ SHP.sel=null; $$('.shp.on').forEach(x=>x.classList.remove('on')); } },true);
 function delPic(id){ SHP.sel=null; shMut(d=>{ const n=(d.pics||[]).length+(d.ch||[]).length; d.pics=(d.pics||[]).filter(p=>p.id!==id); if(d.ch) d.ch=d.ch.filter(p=>p.id!==id); if(d.pics.length+(d.ch||[]).length===n) return false; }); }
-async function viewPic(id){ const p=(curSheet()?.data.pics||[]).find(x=>x.id===id); if(!p) return; const u=await mediaSrc(p.path);
-  modal(`<div class="acts top"><span style="flex:1"></span><button class="btn" data-close>Cerrar</button></div><img src="${u||''}" alt="" style="display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:8px">`,'wide'); }
+function viewPic(id){ const ps=(curSheet()?.data.pics||[]); const k=ps.findIndex(x=>x.id===id); if(k<0) return; photoViewer(ps.map(p=>({path:p.path,id:p.id})),k); }
 async function insertPics(files){ files=files.filter(f=>f&&f.type&&f.type.startsWith('image/')); if(!files.length) return; const a=S.sh.a||{r:0,c:0}; let k=0;
   for(const f of files){ const blob=await shrinkImage(f); let w=320,h=240; try{ const bm=await createImageBitmap(blob); const sc=Math.min(1,360/bm.width,300/bm.height); w=Math.round(bm.width*sc); h=Math.round(bm.height*sc); }catch(_){}
     const id=uuid(), path=`${S.uid}/${id}.${blob.type.includes('png')?'png':'jpg'}`; await IDB.put(path,blob); if(S.cloud){ ls.set('mgg.upq.'+S.uid,[...upq(),path]); processUploads(); }
@@ -3123,6 +3208,7 @@ document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey||S
    AUTH + BOOT
    ===================================================================== */
 function authScreen(){
+  splash(100);
   const a=document.createElement('div'); a.className='auth'; a.innerHTML=`<div class="mdl"><div class="brand">TO DO LIST</div>
    <label class="f">Email</label><input class="inp" id="a_e" type="email" autocomplete="username" value="${esc(ls.get('mgg.lastEmail',''))}">
    <label class="f">Contraseña</label><input class="inp" id="a_p" type="password" autocomplete="current-password"><p id="a_err" style="color:var(--bad);font-size:12px;min-height:16px"></p>
@@ -3142,17 +3228,30 @@ async function start(user){
   if(!local){ const loc=ls.get('mgg.cache.local',[]); if(loc.length&&!ls.get('mgg.migrated.'+S.uid,false)){ for(const it of loc) if(!S.items.has(it.id)){ S.items.set(it.id,it); S.pending.add(it.id); } ls.set('mgg.migrated.'+S.uid,true); } }
   if(local&&SEED&&!all('task').length){ for(const it of SEED) S.items.set(it.id,it); saveCache(); }
   S.view='list:'+lists()[0]; { const g=new URLSearchParams(location.search).get('go'); if(g){ S.view=g; history.replaceState(null,'',location.pathname); } } render();
+  const hasCache=S.items.size>0; if(local||!S.cloud||hasCache) splash(100); else splash(75,'Descargando tus tareas');
   if(local){ setSync('local'); return; } if(!S.cloud){ setSync('offline','Sin conexión'); return; }
   setSync('saving','Conectando');
   try{ await fetchRemote(!!S.lastSync&&S.items.size>0); render(); }catch(e){ console.error(e); setSync('offline'); }
+  splash(100);
   subscribe(); flush(); processUploads(); try{ migrateCal(); }catch(e){}
   setTimeout(()=>{ pushRefresh(); bkReminder(); },4000);
 }
+/* ---- pantalla de carga con progreso ---- */
+const SPL={v:6,cap:20,txt:'Cargando la app',iv:null,t0:Date.now()};
+function splash(p,txt){ const s=$('#splash'); if(!s) return;
+  if(p>=100){ clearInterval(SPL.iv); $('#spfill').style.width='100%'; $('#sptx').textContent='Listo · 100%'; setTimeout(()=>{ s.classList.add('out'); setTimeout(()=>s.remove(),350); },150); return; }
+  if(txt) SPL.txt=txt; SPL.v=Math.max(SPL.v,p); SPL.cap=Math.min(97,p+18); draw_();
+  if(!SPL.iv) SPL.iv=setInterval(()=>{ SPL.v+=Math.max(.15,(SPL.cap-SPL.v)*.06); if(SPL.v>SPL.cap) SPL.v=SPL.cap; draw_();
+    if(Date.now()-SPL.t0>12000&&$('#spretry')?.hidden){ $('#spretry').hidden=false; $('#spretry').onclick=()=>location.reload(); SPL.txt='Está tardando más de lo normal'; } },250);
+  function draw_(){ $('#spfill').style.width=SPL.v.toFixed(1)+'%'; $('#sptx').textContent=`${SPL.txt}… ${Math.round(SPL.v)}%`; } }
+splash(20,'Iniciando');
 async function boot(){
   document.documentElement.dataset.theme=ls.get('mgg.theme','light'); boot0();
   const c=cfg(); if(!c.url||!c.key) return start(null);
+  splash(35,'Conectando');
   try{ await loadScript(SUPA_JS,SUPA_SRI); }catch(e){ toast('Sin conexión: copia local'); const last=ls.get('mgg.lastUid',null); return start(last?{id:last,email:ls.get('mgg.lastEmail','')}:null); }
   S.cloud=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  splash(55,'Comprobando la sesión');
   const {data}=await S.cloud.auth.getSession();
   if(data.session){ ls.set('mgg.lastUid',data.session.user.id); afterLogin(data.session.user); } else authScreen();
   S.cloud.auth.onAuthStateChange((ev,s)=>{ if(ev==='TOKEN_REFRESHED'&&s&&S.chan) S.cloud.realtime.setAuth(s.access_token); });
@@ -3161,9 +3260,9 @@ async function boot(){
 /* ---- verificación en dos pasos (TOTP) ---- */
 async function mfaNeeded(){ try{ const {data,error}=await S.cloud.auth.mfa.getAuthenticatorAssuranceLevel(); if(error) return false; if(data.currentLevel==='aal2') return false; if(data.nextLevel==='aal2') return true;
   const {data:f}=await S.cloud.auth.mfa.listFactors(); return !!(f&&f.totp||[]).some(x=>x.status==='verified'); }catch(e){ return false; } }
-async function afterLogin(user){ if(await mfaNeeded()) return mfaScreen(()=>start(user)); start(user); }
+async function afterLogin(user){ splash(65,'Abriendo tu cuenta'); if(await mfaNeeded()) return mfaScreen(()=>start(user)); start(user); }
 function mfaScreen(done){
-  if($('.auth.mfa')) return; const a=document.createElement('div'); a.className='auth mfa'; a.innerHTML=`<div class="mdl"><div class="brand">TO DO LIST</div>
+  splash(100); if($('.auth.mfa')) return; const a=document.createElement('div'); a.className='auth mfa'; a.innerHTML=`<div class="mdl"><div class="brand">TO DO LIST</div>
    <p style="font-size:13px;margin:4px 0 12px">Verificación en dos pasos: escribe el código de 6 dígitos de tu app de autenticación.</p>
    <input class="inp" id="m_c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:24px;letter-spacing:.3em;text-align:center">
    <p id="m_err" style="color:var(--bad);font-size:12px;min-height:16px"></p>
@@ -3253,7 +3352,7 @@ async function pushRefresh(){ try{ if(!S.cloud||!ls.get('mgg.push.on',false)||!p
     await pushSave(sub); }catch(e){ console.warn('avisos',e); } }
 
 /* ---- actualización automática: si hay una versión nueva publicada, recarga ---- */
-const APP_VER='202611291811';
+const APP_VER='202612071545';
 async function checkUpdate(){ try{ if(!navigator.onLine||location.protocol==='file:') return; const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER='(\d+)'/); if(!m||m[1]===APP_VER||m[1]<APP_VER) return;
   if(S.editor||S.modal||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ toast('Hay una versión nueva: se aplicará al recargar'); return; }
   if(sessionStorage.getItem('mgg.upd')===m[1]) return; sessionStorage.setItem('mgg.upd',m[1]); location.reload(); }catch(e){} }
