@@ -39,7 +39,7 @@ const ic=(n,c='')=>`<svg class="nbi ${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* ---------- estado ---------- */
 const NB={mode:'lib',id:null,doc:null,path:null,tool:ls.get('mgg.nb.tool','pen'),col:ls.get('mgg.nb.col',{pen:'#1d1d1f',hl:'#ffe14d',shape:'#1f5fd1',text:'#1d1d1f'}),wi:ls.get('mgg.nb.wi',{pen:1,hl:1,shape:1,er:1}),erMode:ls.get('mgg.nb.erm','stroke'),
-  zoom:1,s:1,cur:0,undo:[],redo:[],sel:null,clip:null,saveT:null,dirty:false,q:'',folder:'*',sort:ls.get('mgg.nb.sort','upd'),rendered:new Map(),imgs:new Map(),pdfs:new Map(),rec:null,au:null,auOpen:false,penSeen:false,io:null};
+  zoom:1,s:1,cur:0,undo:[],redo:[],sel:null,clip:null,saveT:null,dirty:false,q:'',folder:'',vw:'dir',sort:ls.get('mgg.nb.sort','upd'),rendered:new Map(),imgs:new Map(),pdfs:new Map(),rec:null,au:null,auOpen:false,penSeen:false,io:null};
 const metas=()=>all('nbook');
 const meta=id=>{ const it=S.items.get(id); return it&&!it.deleted?it:null; };
 const docPath=id=>`${S.uid}/nb/${id}.json`;
@@ -105,15 +105,52 @@ let usageC=null;
 async function usage(){ if(!S.cloud) return null; if(usageC&&Date.now()-usageC.t<300000) return usageC.v; let tot=0;
   const sum=async(bucket,prefix)=>{ for(let off=0;;off+=1000){ const {data,error}=await S.cloud.storage.from(bucket).list(prefix,{limit:1000,offset:off}); if(error||!data) break; for(const f of data) tot+=f.metadata?.size||0; if(data.length<1000) break; } };
   try{ await sum(BUCKET,S.uid); await sum(BUCKET,S.uid+'/nb'); await sum('dash-backups',S.uid); }catch(e){ return null; } usageC={t:Date.now(),v:tot}; return tot; }
-function libHTML(){ const F=setting('nbFolders',[])||[], q=NB.q.trim().toLowerCase();
-  let L=metas().filter(m=>(NB.folder==='*'||(NB.folder==='★'?m.data.fav:(m.data.folder||'')===NB.folder))&&(!q||String(m.data.title||'').toLowerCase().includes(q)));
-  L.sort(NB.sort==='name'?(a,b)=>String(a.data.title).localeCompare(String(b.data.title),'es',{numeric:true}):NB.sort==='new'?(a,b)=>String(b.data.created||'').localeCompare(String(a.data.created||'')):(a,b)=>String(b.data.updated||'').localeCompare(String(a.data.updated||'')));
-  const chip=(k,l)=>`<button class="nbchip ${NB.folder===k?'on':''}" data-nbf="${esc(k)}">${l}</button>`;
-  return `<div class="nblh"><h2>Docs</h2><input class="inp" id="nb_q" placeholder="Buscar" value="${esc(NB.q)}"><select class="inp" id="nb_sort"><option value="upd">Recientes</option><option value="new">Creación</option><option value="name">Nombre</option></select>
-     <div class="nbnew"><button class="btn pri sm" id="nb_new">${ic('plus')} Nueva</button><button class="btn sm" id="nb_imp">Importar PDF / imagen</button><input type="file" id="nb_file" accept="application/pdf,image/*" multiple hidden></div></div>
-   <div class="nbchips">${chip('*','Todas')}${chip('★','★ Favoritas')}${F.map(f=>chip(f,esc(f))).join('')}<button class="nbchip add" id="nb_addf">+ Carpeta</button></div>
-   <div class="nbgrid">${L.map(m=>{ const d=m.data; return `<div class="nbcard" data-nbo="${m.id}"><div class="nbcov">${d.thumb?`<img src="${esc(d.thumb)}" alt="">`:`<span>${esc(TPL[d.tpl]||'')}</span>`}${d.fav?'<i class="nbfav">★</i>':''}</div>
-       <div class="nbct"><b>${esc(d.title||'Sin título')}</b><span>${d.updated?fD(d.updated.slice(0,10)):''} · ${d.n||1} pág.${d.folder?' · '+esc(d.folder):''}</span></div><button class="nbmore" data-nbm="${m.id}" title="Opciones">${ic('more')}</button></div>`; }).join('')||`<p class="mut nbempty">${q?'Nada coincide con la búsqueda.':'Aún no tienes notas. Crea una libreta o importa un PDF.'}</p>`}</div>
+/* Carpetas: data.folder de cada libreta es la ruta completa ('Formación/Geek'; '' = raíz) y el ajuste nbFolders guarda la lista de rutas, para que existan también las vacías.
+   Si una libreta apunta a una carpeta que no está en la lista, se muestra igual: nada se queda sin carpeta visible. El nombre de una carpeta no puede llevar '/'. */
+const fName=p=>p.slice(p.lastIndexOf('/')+1), fUp=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'', fIn=(p,root)=>p===root||p.startsWith(root+'/'), fTxt=p=>p.split('/').join(' › ');
+const byName=(a,b)=>a.localeCompare(b,'es',{numeric:true,sensitivity:'base'});
+function folders(){ const s=new Set(); for(let p of [...(setting('nbFolders',[])||[]),...metas().map(m=>m.data.folder)]) for(p=String(p||'');p;p=fUp(p)) s.add(p); return [...s].sort((a,b)=>{ const A=a.split('/'), B=b.split('/'); for(let i=0;i<Math.min(A.length,B.length);i++) if(A[i]!==B[i]) return byName(A[i],B[i])||(A[i]<B[i]?-1:1); return A.length-B.length; }); }
+const subs=p=>folders().filter(f=>fUp(f)===p);
+const saveFolders=L=>setSetting('nbFolders',[...new Set(L)]);
+const curFolder=()=>NB.vw==='dir'&&!NB.q.trim()?NB.folder:''; // dónde cae lo que se crea o se importa
+const taken=(path,not)=>folders().some(f=>f!==not&&norm(f)===norm(path));
+const cleanName=v=>v.replace(/\//g,'-').trim();
+function newFolder(parent,done){ prompt2('Nueva carpeta'+(parent?' en «'+fName(parent)+'»':''),'Nombre',v=>{ v=cleanName(v); if(!v) return; const p=parent?parent+'/'+v:v; if(taken(p)) return toast('Ya hay una carpeta con ese nombre'); saveFolders([...folders(),p]); (done||renderLib)(p); }); }
+/* Cambia la ruta de una carpeta y de todo lo que lleva dentro (sirve para renombrar, mover y quitar). */
+function repath(from,to){ const f=p=>fIn(p,from)?(to+p.slice(from.length)).replace(/^\//,''):p; const L=folders().map(f).filter(Boolean); for(const m of metas()){ const o=m.data.folder||'', n=f(o); if(n!==o) update(m.id,{folder:n}); } saveFolders(L); if(fIn(NB.folder,from)) NB.folder=f(NB.folder); }
+function moveTo(it,dest){ if(it.id){ const m=meta(it.id); if(!m||(m.data.folder||'')===dest) return; update(it.id,{folder:dest}); }
+  else { if(fIn(dest,it.f)||fUp(it.f)===dest) return; const p=(dest?dest+'/':'')+fName(it.f); if(taken(p,it.f)) return toast('Ya hay una carpeta «'+fName(it.f)+'» ahí'); repath(it.f,p); }
+  toast('Movido a '+(dest?fName(dest):'Docs')); renderLib(); }
+function moveDialog(it){ const cur=it.id?(meta(it.id)?.data.folder||''):fUp(it.f), name=it.id?(meta(it.id)?.data.title||'Sin título'):fName(it.f);
+  const row=(p,l,n)=>`<button class="nbmv" data-mv="${esc(p)}" style="padding-left:${12+n*20}px" ${p===cur||(it.f&&fIn(p,it.f))?'disabled':''}>${ic('folder')}<span>${esc(l)}</span>${p===cur?'<em>está aquí</em>':''}</button>`;
+  modal(`<h2>Mover «${esc(name)}»</h2><div class="nbmvl">${row('','Docs',0)}${folders().map(p=>row(p,fName(p),p.split('/').length)).join('')}</div><div class="acts"><button class="btn" id="mv_new">Nueva carpeta…</button><button class="btn" data-close>Cancelar</button></div>`);
+  $('.nbmvl').onclick=e=>{ const b=e.target.closest('[data-mv]'); if(!b||b.disabled) return; closeModal(); moveTo(it,b.dataset.mv); };
+  $('#mv_new').onclick=()=>newFolder(cur,p=>moveTo(it,p)); }
+function folderMenu(p,at){ popMenu(at,[['open','Abrir'],['ren','Renombrar'],['mv','Mover a…'],['new','Nueva carpeta dentro'],null,['del','Quitar carpeta',1]],k=>{
+    if(k==='open') return goFolder(p); if(k==='mv') return moveDialog({f:p}); if(k==='new') return newFolder(p,()=>goFolder(p));
+    if(k==='ren') return prompt2('Renombrar carpeta','Nombre',v=>{ v=cleanName(v); if(!v||v===fName(p)) return; const n=(fUp(p)?fUp(p)+'/':'')+v; if(taken(n,p)) return toast('Ya hay una carpeta con ese nombre'); repath(p,n); renderLib(); },fName(p));
+    if(k==='del') return dropFolder(p); }); }
+/* Quitar una carpeta nunca borra libretas: lo de dentro sube un nivel. */
+function dropFolder(p){ const up=fUp(p), kids=subs(p), nd=metas().filter(m=>(m.data.folder||'')===p).length, clash=kids.find(k=>taken((up?up+'/':'')+fName(k),p)); if(clash) return toast('Antes renombra «'+fName(clash)+'»: ya hay una igual fuera');
+  const go=()=>{ repath(p,up); renderLib(); }; if(!kids.length&&!nd) return go();
+  confirm2('Quitar la carpeta «'+fName(p)+'»','No se borra ningún documento: lo que hay dentro pasa a «'+(up?fName(up):'Docs')+'».',go,'Quitar'); }
+function goFolder(p){ NB.vw='dir'; NB.folder=p; NB.q=''; renderLib(); $('#nbroot').scrollTop=0; }
+function libHTML(){ const q=norm(NB.q.trim()), dir=NB.vw==='dir'&&!q, FF=folders(); if(NB.folder&&!FF.includes(NB.folder)) NB.folder='';
+  const L=metas().filter(m=>q?norm(m.data.title||'').includes(q):dir?(m.data.folder||'')===NB.folder:NB.vw==='★'?m.data.fav:true);
+  L.sort(NB.sort==='name'?(a,b)=>byName(String(a.data.title||''),String(b.data.title||'')):NB.sort==='new'?(a,b)=>String(b.data.created||'').localeCompare(String(a.data.created||'')):(a,b)=>String(b.data.updated||'').localeCompare(String(a.data.updated||'')));
+  const D=q?FF.filter(f=>norm(fName(f)).includes(q)):dir?subs(NB.folder):[];
+  const cnt=p=>{ const n=subs(p).length+metas().filter(m=>(m.data.folder||'')===p).length; return n===1?'1 elemento':n?n+' elementos':'Vacía'; };
+  const chip=(k,l)=>`<button class="nbchip ${NB.vw===k&&!q?'on':''}" data-nbv="${k}">${l}</button>`;
+  const parts=NB.folder?NB.folder.split('/'):[], crumbs=[['','Docs'],...parts.map((x,i)=>[parts.slice(0,i+1).join('/'),x])];
+  const where=p=>!dir&&p?' · '+esc(fTxt(p)):'';
+  return `<div class="nblh"><h2>Docs</h2><input class="inp" id="nb_q" placeholder="Buscar en todas las carpetas" value="${esc(NB.q)}"><select class="inp" id="nb_sort"><option value="upd">Recientes</option><option value="new">Creación</option><option value="name">Nombre</option></select>
+     <div class="nbnew"><button class="btn pri sm" id="nb_new">${ic('plus')} Nueva</button><button class="btn sm" id="nb_addf">${ic('folder')} Carpeta</button><button class="btn sm" id="nb_imp">Importar<span class="nbimpx"> PDF / imagen</span></button><input type="file" id="nb_file" accept="application/pdf,image/*" multiple hidden></div></div>
+   <div class="nbchips">${chip('dir','Carpetas')}${chip('*','Todas')}${chip('★','★ Favoritas')}</div>
+   ${dir&&NB.folder?`<div class="nbcr">${crumbs.map(([p,l],i)=>i===crumbs.length-1?`<b>${esc(l)}</b>`:`<button data-nbf="${esc(p)}" data-drop="${esc(p)}">${i?'':'‹ '}${esc(l)}</button><i>›</i>`).join('')}</div>`:''}
+   ${D.length?`<div class="nbgrid nbfg">${D.map(p=>`<div class="nbcard nbfd" data-nbf="${esc(p)}" data-drop="${esc(p)}"><svg class="nbfi" viewBox="0 0 64 50" aria-hidden="true"><path d="M4 9a5 5 0 0 1 5-5h14a5 5 0 0 1 3.6 1.5L30 9h25a5 5 0 0 1 5 5v27a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M4 17h56v24a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/></svg>
+       <div class="nbct"><b title="${esc(fName(p))}">${esc(fName(p))}</b><span>${cnt(p)}${q&&fUp(p)?' · '+esc(fTxt(fUp(p))):''}</span></div><button class="nbmore" data-nbfm="${esc(p)}" title="Opciones">${ic('more')}</button></div>`).join('')}</div>`:''}
+   <div class="nbgrid">${L.map(m=>{ const d=m.data; return `<div class="nbcard" data-nbo="${m.id}"><div class="nbcov">${d.thumb?`<img src="${esc(d.thumb)}" alt="" draggable="false">`:`<span>${esc(TPL[d.tpl]||'')}</span>`}${d.fav?'<i class="nbfav">★</i>':''}</div>
+       <div class="nbct"><b title="${esc(d.title||'')}">${esc(d.title||'Sin título')}</b><span>${d.updated?fD(d.updated.slice(0,10)):''} · ${d.n||1} pág.${where(d.folder)}</span></div><button class="nbmore" data-nbm="${m.id}" title="Opciones">${ic('more')}</button></div>`; }).join('')||(D.length?'':`<p class="mut nbempty">${q?'Nada coincide con la búsqueda.':NB.vw==='★'?'No tienes favoritas.':dir&&NB.folder?'Carpeta vacía. Crea aquí una libreta o trae algo con «Mover a…».':'Aún no tienes notas. Crea una libreta o importa un PDF.'}</p>`)}</div>
    <div class="nbuse" id="nb_use"></div>`; }
 function renderLib(){ const v=$('#view'); v.classList.add('nbv'); let root=$('#nbroot'); const keepQ=document.activeElement&&document.activeElement.id==='nb_q';
   if(!root||!root.classList.contains('lib')){ v.innerHTML='<div id="nbroot" class="nbr lib"></div>'; root=$('#nbroot'); bindLib(root); }
@@ -123,41 +160,62 @@ function renderLib(){ const v=$('#view'); v.classList.add('nbv'); let root=$('#n
 function bindLib(root){
   root.addEventListener('input',e=>{ if(e.target.id==='nb_q'){ NB.q=e.target.value; renderLib(); } });
   root.addEventListener('change',e=>{ if(e.target.id==='nb_sort'){ NB.sort=e.target.value; ls.set('mgg.nb.sort',NB.sort); renderLib(); } if(e.target.id==='nb_file'){ importFiles([...e.target.files]); e.target.value=''; } });
-  root.addEventListener('click',e=>{ const f=e.target.closest('[data-nbf]'); if(f){ NB.folder=f.dataset.nbf; return renderLib(); }
-    if(e.target.closest('#nb_addf')) return prompt2('Nueva carpeta','Nombre (p. ej. ONT5)',v=>{ v=v.trim(); if(!v) return; setSetting('nbFolders',[...new Set([...(setting('nbFolders',[])||[]),v])]); NB.folder=v; renderLib(); });
+  root.addEventListener('click',e=>{ if(performance.now()<DG.mute) return; const vw=e.target.closest('[data-nbv]'); if(vw){ const same=NB.vw==='dir'&&vw.dataset.nbv==='dir'&&!NB.q; NB.vw=vw.dataset.nbv; NB.q=''; if(same) NB.folder=''; return renderLib(); }
+    if(e.target.closest('#nb_addf')) return newFolder(curFolder(),p=>goFolder(fUp(p)));
     if(e.target.closest('#nb_new')) return newDialog(); if(e.target.closest('#nb_imp')) return $('#nb_file').click();
-    const m=e.target.closest('[data-nbm]'); if(m){ e.stopPropagation(); return cardMenu(m.dataset.nbm,m); }
-    const o=e.target.closest('[data-nbo]'); if(o) return openNb(o.dataset.nbo); }); }
+    const fm=e.target.closest('[data-nbfm]'); if(fm) return folderMenu(fm.dataset.nbfm,fm);
+    const m=e.target.closest('[data-nbm]'); if(m) return cardMenu(m.dataset.nbm,m);
+    const f=e.target.closest('[data-nbf]'); if(f) return goFolder(f.dataset.nbf);
+    const o=e.target.closest('[data-nbo]'); if(o) return openNb(o.dataset.nbo); });
+  root.addEventListener('contextmenu',e=>{ const c=e.target.closest('.nbcard'); if(!c) return; e.preventDefault(); if(DG.it||performance.now()<DG.mute||DG.touch) return; tileMenu(c,{x:e.clientX,y:e.clientY}); });
+  root.addEventListener('pointerdown',dgDown);
+  root.addEventListener('touchmove',e=>{ if(DG.on) e.preventDefault(); },{passive:false}); }
+const tileMenu=(c,at)=>c.dataset.nbo?cardMenu(c.dataset.nbo,at):folderMenu(c.dataset.nbf,at);
+/* Arrastrar a una carpeta o a la ruta de arriba. Ratón: mover la ficha. Dedo o lápiz: mantener pulsado; si se suelta sin mover, sale el menú. */
+const DG={it:null,on:false,mute:0,touch:false};
+function dgDown(e){ const c=e.target.closest('.nbcard'); DG.touch=e.pointerType!=='mouse'; if(DG.it||!e.isPrimary||e.button||!c||e.target.closest('.nbmore')) return;
+  DG.it=c.dataset.nbo?{id:c.dataset.nbo}:{f:c.dataset.nbf}; Object.assign(DG,{c,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,moved:false,ghost:null,over:null});
+  if(DG.touch) DG.t=setTimeout(()=>{ dgStart(); navigator.vibrate?.(12); },380);
+  for(const [k,f] of DGL) document.addEventListener(k,f); }
+function dgStart(){ if(!DG.c.isConnected) return dgEnd(); DG.on=true; S.drag={mode:"nb"}; const r=DG.c.getBoundingClientRect(), g=DG.ghost=DG.c.cloneNode(true); g.classList.add('nbghost'); Object.assign(g.style,{width:r.width+'px',left:r.left+'px',top:r.top+'px',transformOrigin:`${DG.x0-r.left}px ${DG.y0-r.top}px`}); document.body.appendChild(g); DG.c.classList.add('nbdrag');
+  DG.sc=setInterval(()=>{ const R=$('#nbroot'); if(!R||!DG.moved) return; const b=R.getBoundingClientRect(), top=Math.max(0,b.top), bot=Math.min(innerHeight,b.bottom), v=DG.y<top+50?-9:DG.y>bot-50?9:0; if(v){ R.scrollTop+=v; dgOver(); } },16); }
+function dgOver(){ const el=document.elementFromPoint(DG.x,DG.y)?.closest('#nbroot [data-drop]'), p=el?.dataset.drop, it=DG.it; const ok=el&&(it.id?(meta(it.id)?.data.folder||'')!==p:!fIn(p,it.f)&&fUp(it.f)!==p); const n=ok?el:null; if(n===DG.over) return; DG.over?.classList.remove('nbover'); n?.classList.add('nbover'); DG.over=n; }
+function dgMove(e){ if(e.pointerId!==DG.pid) return; DG.x=e.clientX; DG.y=e.clientY; const d=Math.hypot(DG.x-DG.x0,DG.y-DG.y0);
+  if(!DG.on){ if(DG.touch){ if(d>9) dgEnd(); return; } if(d<6) return; dgStart(); if(!DG.on) return; }
+  if(d>8) DG.moved=true; e.preventDefault(); if(!DG.moved) return; DG.ghost.style.transform=`translate(${DG.x-DG.x0}px,${DG.y-DG.y0}px) scale(.5)`; dgOver(); }
+function dgUp(e){ if(e.pointerId!==DG.pid) return; const {on,moved,over,it,c,x,y,touch}=DG; dgEnd(); if(!on) return; DG.mute=performance.now()+350; if(over) return moveTo(it,over.dataset.drop); if(!moved&&touch&&c.isConnected) tileMenu(c,{x,y}); }
+function dgEnd(){ clearTimeout(DG.t); clearInterval(DG.sc); DG.ghost?.remove(); DG.c?.classList.remove('nbdrag'); DG.over?.classList.remove('nbover'); const on=DG.on; DG.it=DG.ghost=DG.over=null; DG.on=false; for(const [k,f] of DGL) document.removeEventListener(k,f); if(on){ S.drag=null; if(S.dirty) scheduleRender(); } }
+const DGL=[['pointermove',dgMove],['pointerup',dgUp],['pointercancel',e=>{ if(e.pointerId===DG.pid) dgEnd(); }],['keydown',e=>{ if(e.key==='Escape'&&DG.on){ DG.mute=performance.now()+350; dgEnd(); } }]];
 function newDialog(){ let tpl='lined', ori='p', paper='w';
   const prev=t=>`<canvas data-tp="${t}" width="66" height="90"></canvas>`;
   modal(`<h2>Nueva libreta</h2><label class="f">Título</label><input class="inp" id="nn_t" placeholder="Sin título" value="">
    <label class="f" style="margin-top:12px">Plantilla</label><div class="nbtpl" id="nn_tpl">${Object.entries(TPL).map(([k,l])=>`<button data-tpl="${k}" class="${k===tpl?'on':''}">${prev(k)}<span>${l}</span></button>`).join('')}</div>
    <div class="g2"><div><label class="f">Orientación</label><select class="inp" id="nn_o"><option value="p">Vertical (A4)</option><option value="l">Horizontal (A4)</option></select></div><div><label class="f">Papel</label><select class="inp" id="nn_p"><option value="w">Blanco</option><option value="c">Crema</option><option value="g">Gris claro</option></select></div></div>
-   ${(setting('nbFolders',[])||[]).length?`<label class="f">Carpeta</label><select class="inp" id="nn_f"><option value="">(ninguna)</option>${setting('nbFolders',[]).map(f=>`<option ${f===NB.folder?'selected':''}>${esc(f)}</option>`).join('')}</select>`:''}
+   ${folders().length?`<label class="f">Carpeta</label><select class="inp" id="nn_f"><option value="">(ninguna)</option>${folders().map(f=>`<option value="${esc(f)}" ${f===curFolder()?'selected':''}>${esc(fTxt(f))}</option>`).join('')}</select>`:''}
    <div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="nn_ok">Crear</button></div>`);
   const draw=()=>$$('[data-tp]').forEach(cv=>{ const c=cv.getContext('2d'), pg={w:A4[0],h:A4[1],bg:{t:'tpl',tpl:cv.dataset.tp,paper:$('#nn_p').value}}; c.clearRect(0,0,66,90); drawTpl(c,pg,66/595,66,90); }); draw();
   $('#nn_p').onchange=draw; $('#nn_tpl').onclick=e=>{ const b=e.target.closest('[data-tpl]'); if(!b) return; tpl=b.dataset.tpl; $$('[data-tpl]').forEach(x=>x.classList.toggle('on',x===b)); };
   setTimeout(()=>$('#nn_t').focus(),30); $('#nn_t').onkeydown=e=>{ if(e.key==='Enter') $('#nn_ok').click(); };
-  $('#nn_ok').onclick=async()=>{ ori=$('#nn_o').value; paper=$('#nn_p').value; const title=$('#nn_t').value.trim()||'Sin título', folder=$('#nn_f')?$('#nn_f').value:(NB.folder.length>1&&NB.folder!=='★'&&NB.folder!=='*'?NB.folder:'');
+  $('#nn_ok').onclick=async()=>{ ori=$('#nn_o').value; paper=$('#nn_p').value; const title=$('#nn_t').value.trim()||'Sin título', folder=$('#nn_f')?$('#nn_f').value:'';
     const [w,h]=ori==='l'?[A4[1],A4[0]]:A4; closeModal(); const doc={rev:0,pages:[{id:uuid(),w,h,bg:{t:'tpl',tpl,paper},els:[]}],recs:[]};
     const it=create('nbook',{title,folder,fav:false,tpl,created:new Date().toISOString(),updated:new Date().toISOString(),n:1,rev:0}); await writeDoc(it.id,doc,{thumb:await thumbOf(doc.pages[0])}); openNb(it.id,doc); }; }
-async function importFiles(files){ if(!files.length) return; const pdfs=files.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)), imgs=files.filter(f=>f.type.startsWith('image/'));
+async function importFiles(files){ if(!files.length) return; const folder=curFolder(), pdfs=files.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)), imgs=files.filter(f=>f.type.startsWith('image/'));
   try{ for(const f of pdfs){ toast('Importando '+f.name+'…'); const lib=await needPdf(); const bytes=new Uint8Array(await f.arrayBuffer()); const d=await lib.getDocument({data:bytes.slice(),standardFontDataUrl:LIB.fonts,cMapUrl:LIB.cmaps,cMapPacked:true,isEvalSupported:false}).promise;
       const file=newFile('pdf'), pages=[]; for(let i=0;i<d.numPages;i++){ const pg=await d.getPage(i+1); const vp=pg.getViewport({scale:1}); pages.push({id:uuid(),w:r1(vp.width),h:r1(vp.height),bg:{t:'pdf',file,n:i},els:[]}); }
       await putFile(file,new Blob([bytes],{type:'application/pdf'})); NB.pdfs.set(file,Promise.resolve(d)); const doc={rev:0,pages,recs:[],sizes:{[file]:bytes.length}};
-      const it=create('nbook',{title:f.name.replace(/\.pdf$/i,''),folder:NB.folder.length>1&&NB.folder!=='★'&&NB.folder!=='*'?NB.folder:'',fav:false,tpl:'pdf',src:file,created:new Date().toISOString(),updated:new Date().toISOString(),n:pages.length,rev:0});
+      const it=create('nbook',{title:f.name.replace(/\.pdf$/i,''),folder,fav:false,tpl:'pdf',src:file,created:new Date().toISOString(),updated:new Date().toISOString(),n:pages.length,rev:0});
       await writeDoc(it.id,doc,{thumb:await thumbOf(pages[0])}); if(pdfs.length===1&&!imgs.length) return openNb(it.id,doc); }
     if(imgs.length){ const pages=[], sizes={}; for(const f of imgs){ const b=await shrinkImage(f); const bm=await createImageBitmap(b); const path=newFile(b.type.includes('png')?'png':'jpg'); await putFile(path,b); sizes[path]=b.size; pages.push({id:uuid(),w:595,h:r1(595*bm.height/bm.width),bg:{t:'img',path},els:[]}); }
-      const doc={rev:0,pages,recs:[],sizes}; const it=create('nbook',{title:imgs.length===1?imgs[0].name.replace(/\.[^.]+$/,''):'Imágenes',folder:'',fav:false,tpl:'img',created:new Date().toISOString(),updated:new Date().toISOString(),n:pages.length,rev:0});
+      const doc={rev:0,pages,recs:[],sizes}; const it=create('nbook',{title:imgs.length===1?imgs[0].name.replace(/\.[^.]+$/,''):'Imágenes',folder,fav:false,tpl:'img',created:new Date().toISOString(),updated:new Date().toISOString(),n:pages.length,rev:0});
       await writeDoc(it.id,doc,{thumb:await thumbOf(pages[0])}); return openNb(it.id,doc); }
     renderLib(); }catch(e){ console.error(e); toast('No se pudo importar: '+(e.message||e)); } }
 async function thumbOf(pg){ try{ const W=180, k=W/pg.w, H=Math.round(pg.h*k); const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d'); await renderBg(c,pg,k,W,H); const imgs=new Map(); for(const e of pg.els) if(e.t==='im'){ const im=await imgReady(e.path); if(im) imgs.set(e.path,im); } renderInk(c,pg,k,{imgs}); return cv.toDataURL('image/jpeg',.7); }catch(e){ return ''; } }
-function cardMenu(id,btn){ const m=meta(id); if(!m) return; const F=setting('nbFolders',[])||[];
-  popMenu(btn,[['open','Abrir'],['ren','Renombrar'],['fav',m.data.fav?'Quitar de favoritas':'Añadir a favoritas'],...(F.length?[['mv','Mover a carpeta…']]:[]),['dup','Duplicar'],null,['pdf','Exportar a PDF'],['pptx','Exportar a PowerPoint'],null,['del','Eliminar',1]],async k=>{
+function cardMenu(id,btn){ const m=meta(id); if(!m) return;
+  popMenu(btn,[['open','Abrir'],['ren','Renombrar'],['fav',m.data.fav?'Quitar de favoritas':'Añadir a favoritas'],['mv','Mover a…'],['dup','Duplicar'],null,['pdf','Exportar a PDF'],['pptx','Exportar a PowerPoint'],null,['del','Eliminar',1]],async k=>{
     if(k==='open') return openNb(id);
     if(k==='ren') return prompt2('Renombrar','Título',v=>{ v=v.trim(); if(v) update(id,{title:v}); },m.data.title||'');
     if(k==='fav') return update(id,{fav:!m.data.fav});
-    if(k==='mv') return popMenu(btn,[['','(ninguna)'],...F.map(f=>[f,f])],f=>update(id,{folder:f}));
+    if(k==='mv') return moveDialog({id});
     if(k==='dup') return dupNb(id);
     if(k==='pdf'||k==='pptx'){ const doc=await loadDoc(id); return k==='pdf'?exportPDF(doc,m.data.title):exportPPTX(doc,m.data.title); }
     if(k==='del') return confirm2('Eliminar «'+(m.data.title||'Sin título')+'»','Se borran la libreta, sus PDF, imágenes y grabaciones. No se puede deshacer.',async()=>{ const doc=await loadDoc(id); remove(id); await rmFiles([docPath(id),...docFiles(doc)]); usageC=null; toast('Eliminada'); }); }); }
@@ -166,7 +224,7 @@ async function dupNb(id){ const m=meta(id); if(!m) return; toast('Duplicando…'
   const rp=x=>map.get(x)||x; for(const p of doc.pages){ p.id=uuid(); if(p.bg.file) p.bg.file=rp(p.bg.file); if(p.bg.path) p.bg.path=rp(p.bg.path); for(const e of p.els){ e.id=uuid(); if(e.t==='im') e.path=rp(e.path); } } for(const r of doc.recs) r.path=rp(r.path); doc.rev=0;
   const it=create('nbook',{...m.data,title:(m.data.title||'')+' (copia)',created:new Date().toISOString(),updated:new Date().toISOString(),rev:0}); await writeDoc(it.id,doc); toast('Duplicada'); }
 function popMenu(btn,items,cb){ $('.nbpop')?.remove(); const m=document.createElement('div'); m.className='shctx nbpop'; m.innerHTML=items.map(o=>o?`<button data-k="${esc(o[0])}" class="${o[2]?'bad':''}">${esc(o[1])}</button>`:'<hr>').join(''); document.body.appendChild(m);
-  const rc=btn.getBoundingClientRect(); m.style.left=Math.max(8,Math.min(rc.left,innerWidth-m.offsetWidth-8))+'px'; m.style.top=(rc.bottom+m.offsetHeight>innerHeight-8?Math.max(8,rc.top-m.offsetHeight-4):rc.bottom+4)+'px';
+  const rc=btn.getBoundingClientRect?btn.getBoundingClientRect():{left:btn.x,top:btn.y,bottom:btn.y}; m.style.left=Math.max(8,Math.min(rc.left,innerWidth-m.offsetWidth-8))+'px'; m.style.top=(rc.bottom+m.offsetHeight>innerHeight-8?Math.max(8,rc.top-m.offsetHeight-4):rc.bottom+4)+'px';
   const close=()=>{ m.remove(); document.removeEventListener('pointerdown',out,true); }, out=e=>{ if(!m.contains(e.target)) close(); }; setTimeout(()=>document.addEventListener('pointerdown',out,true));
   m.onclick=e=>{ const b=e.target.closest('[data-k]'); if(!b) return; close(); cb(b.dataset.k); }; }
 
@@ -519,6 +577,12 @@ const css=document.createElement('style'); css.textContent=`
 .nbfav{position:absolute;top:6px;right:7px;color:#f2b400;font-style:normal;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 .nbct{margin-top:8px;display:flex;flex-direction:column;gap:2px;padding-right:22px} .nbct b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .nbct span{font-size:11px;color:var(--mut)}
 .nbmore{position:absolute;right:4px;bottom:10px;border:0;background:none;color:var(--mut);cursor:pointer;padding:4px;border-radius:6px} .nbmore:hover{background:var(--hover,rgba(0,0,0,.06));color:var(--ink)}
+.nbcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} .nbcard img{pointer-events:none}
+.nbfg{margin-bottom:18px} .nbfi{display:block;width:100%;height:auto;max-width:130px;margin:0 auto;fill:#4aa3f0} .nbfi path:last-child{fill:#7cc4ff}
+.nbfd .nbct{text-align:center;padding:0 22px} .nbfd.nbover,.nbcr .nbover{background:rgba(1,112,233,.14);box-shadow:0 0 0 2px var(--info)}
+.nbdrag{opacity:.35} .nbghost{position:fixed;z-index:97;margin:0;pointer-events:none;opacity:.92;background:none!important}
+.nbcr{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:14px;font-size:14px} .nbcr button{border:0;background:none;color:var(--info);cursor:pointer;padding:7px 8px;border-radius:7px;font:inherit} .nbcr button:hover{background:var(--hover,rgba(0,0,0,.05))} .nbcr i{color:var(--mut2);font-style:normal} .nbcr b{padding:7px 8px;font-weight:600}
+.nbmvl{display:flex;flex-direction:column;max-height:50vh;overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px} .nbmv{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);text-align:left;padding:11px 12px;font-size:13.5px;cursor:pointer;flex:none} .nbmv+.nbmv{border-top:1px solid var(--line)} .nbmv:hover:not(:disabled){background:var(--hover,rgba(0,0,0,.05))} .nbmv:disabled{opacity:.45;cursor:default} .nbmv .nbi{color:var(--info)} .nbmv em{margin-left:auto;font-style:normal;font-size:11px;color:var(--mut)}
 .nbempty{grid-column:1/-1;padding:40px 0;text-align:center}
 .nbuse{margin-top:28px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px;max-width:520px} .nbbar2{height:6px;border-radius:3px;background:var(--line);overflow:hidden} .nbbar2 i{display:block;height:100%;background:var(--ink)}
 .nbtpl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px} .nbtpl button{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid transparent;border-radius:8px;padding:5px;background:none;cursor:pointer;font-size:11px;color:var(--ink)} .nbtpl button.on{border-color:var(--ink)} .nbtpl canvas{box-shadow:0 0 0 1px var(--line2);border-radius:3px}
@@ -555,7 +619,7 @@ const css=document.createElement('style'); css.textContent=`
 .nbpop{z-index:96}
 .nbr.ed.mob .nbtb{flex-wrap:wrap;row-gap:2px;overflow:visible} .nbr.ed.mob .nbtools{order:10;width:100%;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px} .nbr.ed.mob .nbsp{display:none} .nbr.ed.mob .nbtitle{flex:1;width:auto;min-width:60px}
 .nbr.ed.mob .nbt{min-width:32px;height:32px;padding:0 4px}
-@media (max-width:820px){ .nblh #nb_q{max-width:none;flex:1} .nbnew{margin-left:0;width:100%} .nbnew .btn{flex:1;justify-content:center} .nbgrid{grid-template-columns:repeat(2,1fr);gap:10px} .nbhint{display:none} }
+@media (max-width:820px){ .nblh #nb_q{max-width:none;flex:1} .nbnew{margin-left:0;width:100%} .nbnew .btn{flex:1;justify-content:center} .nbgrid{grid-template-columns:repeat(2,1fr);gap:10px} .nbfg{grid-template-columns:repeat(3,1fr)} .nbfd .nbct{padding:0} .nbfd .nbmore{bottom:auto;top:2px;right:0} .nbimpx{display:none} .nbhint{display:none} }
 `; document.head.appendChild(css);
 
 /* ---------- buscar dentro de los Docs ----------
