@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-UZfYpL50EpBUDuKaP03uPEy54sBqdyyBM+cgHx4mx5Y=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-BGSdfy5ir59zT0xNgJHXHtqexEq9khQ9kJrwp5ezDtQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -354,6 +354,8 @@ table.sh{border-collapse:collapse;table-layout:fixed;font-family:Calibri,Carlito
 .lk:hover .x b{text-decoration:underline}
 .lk .x span{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lk .ib{opacity:0} .lk:hover .ib{opacity:1}
+.cdt{font-style:normal;font-size:9.5px;color:var(--mut);opacity:.8;margin-right:6px;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;display:inline-block}
+div.inp.cmv{padding-top:12px;padding-bottom:12px;white-space:pre-wrap;overflow:auto;max-height:45vh;min-height:92px;height:auto;cursor:text;line-height:1.45;overflow-wrap:anywhere}
 .tgrip{cursor:grab;color:var(--mut);letter-spacing:-2px;padding:6px 8px 6px 2px;touch-action:none;user-select:none;-webkit-user-select:none}
 #tabord .lrow{padding:3px 0} #tabord .lrow.drag{background:var(--line);opacity:.85} #tabord .lrow.drag .tgrip{cursor:grabbing}
 .calcw{display:grid;grid-template-columns:minmax(0,380px) minmax(0,320px);gap:40px;align-items:start;justify-content:center;padding-top:20px}
@@ -826,7 +828,20 @@ function loadCache(){ S.items.clear(); for(const it of ls.get(cacheKey(),[])) S.
 function all(kind){ const o=[]; for(const it of S.items.values()) if(it.kind===kind && !it.deleted) o.push(it); return o; }
 function put(it){ it.updated_at=new Date().toISOString(); S.items.set(it.id,it); if(S.cloud){ S.pending.add(it.id); scheduleFlush(); } saveCache(); scheduleRender(); return it; }
 function create(kind,data,id){ return put({id:id||uuid(),kind,data,deleted:false}); }
-function update(id,patch){ const it=S.items.get(id); if(!it) return; it.data={...it.data,...patch}; put(it); }
+/* Fecha de cada comentario: data.cd={n:largo del texto,d:[fecha por línea]}; el texto de comments no se toca. '' = escrito antes de existir las fechas; '*' = primera línea de un comentario.
+   Al guardar se comparan las líneas: las que siguen conservan su fecha y las nuevas llevan la de hoy. Si n no cuadra con el texto (editado con una versión vieja), no se muestran fechas. */
+const cmDates=d=>{ const c=d.comments||'', n=c.split('\n').length; return d.cd&&d.cd.n===c.length&&Array.isArray(d.cd.d)&&d.cd.d.length===n?d.cd.d:Array(n).fill(''); };
+function cmAlike(a,b){ a=a.trim(); b=b.trim(); const m=Math.min(a.length,b.length); if(!m) return false; let i=0,j=0; while(i<m&&a[i]===b[i]) i++; while(j<m-i&&a[a.length-1-j]===b[b.length-1-j]) j++; return (i+j)/m>=.6; }
+function stampCm(old,txt){ txt=String(txt??''); const A=(old.comments||'').split('\n'), D=cmDates(old), B=txt.split('\n'), n=A.length, m=B.length, today=todayISO(), out=Array(m).fill(null);
+  const W=Array.from({length:n+1},()=>new Uint16Array(m+1)); for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) W[i][j]=A[i]===B[j]?W[i+1][j+1]+1:Math.max(W[i+1][j],W[i][j+1]);
+  let i=0,j=0; const gap=(i1,j1)=>{ let a=i; for(;j<j1;j++) for(let k=a;k<i1;k++) if(cmAlike(A[k],B[j])){ out[j]=D[k]; a=k+1; break; } i=i1; j=j1; }; // línea retocada: conserva su fecha
+  let x=0,y=0; while(x<n&&y<m){ if(A[x]===B[y]){ gap(x,y); out[y]=D[x]; x++; y++; i=x; j=y; } else if(W[x+1][y]>=W[x][y+1]) x++; else y++; } gap(n,m);
+  const near=(k,s)=>{ for(k+=s;k>=0&&k<m;k+=s) if(B[k].trim()) return k; return -1; };
+  const isNew=out.map(v=>v===null); for(let k=0;k<m;k++) if(isNew[k]){ if(!B[k].trim()){ out[k]=''; continue; } const pv=near(k,-1), nx=near(k,1); const inside=pv>=0&&(isNew[pv]||(nx>=0&&!isNew[nx]&&out[pv].slice(0,10)===today&&out[nx]===today)); out[k]=today+(inside?'':'*'); }
+  return {n:txt.length,d:out}; }
+function cmHtml(d,fmt=esc){ const c=d.comments||''; if(!c) return ''; const D=cmDates(d); if(!D.some(Boolean)) return fmt(c); let last=null; const yr=todayISO().slice(0,4);
+  return c.split('\n').map((l,i)=>{ if(!l.trim()) return fmt(l); const v=D[i].slice(0,10), show=D[i].endsWith('*')||(last===null?!!v:v!==last); last=v; if(!show) return fmt(l); const t=v?fD(v):'antes'; return `<i class="cdt" title="${v?'Escrito el '+t:'Escrito antes de que la app guardara la fecha'}">${v&&v.slice(0,4)===yr?t.slice(0,5):t}</i>`+fmt(l); }).join('\n'); }
+function update(id,patch){ const it=S.items.get(id); if(!it) return; if(it.kind==='task'&&'comments' in patch&&!('cd' in patch)) patch={...patch,cd:stampCm(it.data,patch.comments)}; it.data={...it.data,...patch}; put(it); }
 function remove(id){ const it=S.items.get(id); if(!it) return; it.deleted=true; put(it); }
 function setting(k,d){ const s=S.items.get(SETTINGS_ID); return s && !s.deleted && s.data[k]!=null ? s.data[k] : d; }
 function setSetting(k,v){ S.items.get(SETTINGS_ID) ? update(SETTINGS_ID,{[k]:v}) : create('setting',{[k]:v},SETTINGS_ID); }
@@ -988,11 +1003,11 @@ function taskStats(list){ const c={total:0,fin:0,og:0,ns:0,sb:0,today:0,late:0};
 const pct=(x,c)=>{ const a=c.fin+c.og+c.ns+c.sb; return a?(Math.round(1000*x/a)/10).toLocaleString('es-ES'):0; };
 function setField(id,k,v,noUndo){
   const it=S.items.get(id); if(!it) return; const old=it.data[k]; if((old??'')===(v??'')) return;
-  if(!noUndo){ S.undo.push({id,k,v:old}); if(S.undo.length>200) S.undo.shift(); }
+  if(!noUndo){ S.undo.push({id,k,v:old,cd:it.data.cd}); if(S.undo.length>200) S.undo.shift(); }
   const patch={[k]:v}; if(k==='status'){ if(v==='Finished'&&old!=='Finished') patch.finished_at=todayISO(); if(v!=='Finished') patch.finished_at=null; }
   S.t.keep.add(id); update(id,patch);
 }
-function newTask(list,extra={}){ list=list||S.t.list; const it=create('task',{n:nextN(list),list,task:'',comments:'',start:todayISO(),due:'',project:'',high:false,status:'Not started',created_at:todayISO(),...extra}); S.t.keep.add(it.id); return it; }
+function newTask(list,extra={}){ list=list||S.t.list; const it=create('task',{n:nextN(list),list,task:'',comments:'',start:todayISO(),due:'',project:'',high:false,status:'Not started',created_at:todayISO(),...extra,...(extra.comments?{cd:stampCm({},extra.comments)}:{})}); S.t.keep.add(it.id); return it; }
 const COLS=[
   {k:'dl',h:'Delay',w:70,ro:1,cls:'c-dl'},{k:'n',h:'N',w:58,ro:1,cls:'c-n'},
   {k:'task',h:'Task',w:'34%',type:'text',cls:'c-tk'},{k:'comments',h:'Comments',w:'40%',type:'text',cls:'c-cm'},
@@ -1013,7 +1028,7 @@ function cellHtml(it,c){
   switch(col.k){
     case 'dl': { const i=dlInfo(d); return i?i.t:''; }
     case 'n': return esc(d.n)+'<i class="rrs" title="Arrastra para cambiar el alto · doble clic: automático"></i>';
-    case 'task': case 'comments': { let s=esc(d[col.k]); const q=S.t.q.trim(); if(q){ const re=new RegExp('('+esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'); s=s.replace(re,'<span class="hl">$1</span>'); } return `<div class="cx">${s}</div>`; }
+    case 'task': case 'comments': { const q=S.t.q.trim(), re=q?new RegExp('('+esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'):null, f=x=>re?esc(x).replace(re,'<span class="hl">$1</span>'):esc(x); return `<div class="cx">${col.k==='comments'?cmHtml(d,f):f(d[col.k])}</div>`; }
     case 'start': case 'due': return fD(d[col.k]);
     case 'project': return esc(d.project);
     case 'cl': { const n=(S.cn.get(it.id)||[]).length; return n?`<span class="clm" title="${n} comentario${n>1?'s':''} de Claude">C${n>1?`<b>${n}</b>`:''}</span>`:''; }
@@ -1095,7 +1110,7 @@ function renderGrid(keep){
     if(cr){ const all_={...(setting('colW',{})||{})}; delete all_[t.list]; setSetting('colW',all_); return; }
     update(rr.closest('tr').dataset.id,{rh:null}); },true);
   t.a.r=Math.max(0,Math.min(t.a.r,t.rows.length-1)); t.a.c=Math.max(0,Math.min(t.a.c,COLS.length-1)); selCell(!keep);
-  gw.addEventListener('mousedown',e=>{ const td=e.target.closest('td[data-r]'); if(!td) return; if(S.editor) endEdit(true); t.a={r:+td.dataset.r,c:+td.dataset.c}; selCell(false); setTimeout(()=>gw.focus({preventScroll:true})); });
+  gw.addEventListener('mousedown',e=>{ const td=e.target.closest('td[data-r]'); if(!td) return; if(S.editor) endEdit(true); t.a={r:+td.dataset.r,c:+td.dataset.c}; selCell(false); setTimeout(()=>{ if(!S.editor) gw.focus({preventScroll:true}); }); });
   gw.addEventListener('click',e=>{ const td=e.target.closest('td[data-r]'); if(!td||S.editor) return; const col=COLS[+td.dataset.c]; if(col.type==='pic') return openTaskPhotos(t.rows[+td.dataset.r].id); if(col.type==='cl') return openClaudeNotes(t.rows[+td.dataset.r].id); if(col.type==='date') startEdit(undefined,true); });
   gw.addEventListener('dblclick',e=>{ const td=e.target.closest('td[data-r]'); if(!td) return; if(+td.dataset.c<=1) return openTaskSheet(t.rows[+td.dataset.r].id); startEdit(); });
   gw.addEventListener('keydown',gridKey);
@@ -1168,7 +1183,7 @@ function rawVal(it,col){ const d=it.data; if(col.k==='dl') return delayTxt(d); i
 function parseDate(s){ s=String(s).trim(); let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if(m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`; m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/); if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } return null; }
 async function pasteCell(){ const it=curItem(), col=COLS[S.t.a.c]; if(!it||col.ro) return; let x=''; try{ x=await navigator.clipboard.readText(); }catch(e){ return toast('El navegador no deja pegar'); } x=x.replace(/\r?\n$/,'');
   if(col.type==='date'){ const d=parseDate(x); d?setField(it.id,col.k,d):toast('Fecha no válida'); } else if(col.type==='status'){ const s=STATUSES.find(z=>norm(z)===norm(x)); if(s) setField(it.id,'status',s); } else if(col.type==='bool') setField(it.id,'high',/^(high|1|si|sí|true|!)$/i.test(x.trim())); else setField(it.id,col.k,col.type==='project'?x.trim().toUpperCase():x); }
-function doUndo(){ const u=S.undo.pop(); if(!u) return toast('Nada que deshacer'); setField(u.id,u.k,u.v,true); }
+function doUndo(){ const u=S.undo.pop(); if(!u) return toast('Nada que deshacer'); setField(u.id,u.k,u.v,true); if(u.k==='comments') update(u.id,{cd:u.cd||null}); }
 function addTaskRow(){ if(isMobile()) return openTaskSheet(null); const t=S.t; const it=newTask(t.list); t.q=''; t.sort={k:'n',d:1}; render(); const r=t.rows.findIndex(x=>x.id===it.id); t.a={r:r<0?t.rows.length-1:r,c:2}; selCell(true); $('#gw').focus({preventScroll:true}); startEdit(); }
 function startEdit(initial,picker){
   const t=S.t, col=COLS[t.a.c], it=curItem(); if(it&&col.type==='cl') return openClaudeNotes(it.id); if(!it||col.ro) return;
@@ -1220,7 +1235,7 @@ function mobileCards(){
   const rows=t.rows;
   return `<div class="tcards">${rows.map(it=>{ const d=it.data; return `<div class="tc ${d.status==='Finished'?'fi':''} ${d.high?'hi':''}" data-id="${it.id}">
    <div class="tp"><span>${esc(d.n)}</span>${d.high?'<span class="hb">!</span>':''}${(n=>n?`<span class="pc">${I('cam')}${n}</span>`:'')((d.att||[]).filter(a=>a.type==='image').length)}${(n=>n?`<span class="clm" data-cln>C${n>1?`<b>${n}</b>`:''}</span>`:'')((S.cn.get(it.id)||[]).length)}<span style="flex:1"></span>${(i=>i?`<span class="bdg ${i.c}">${i.t}</span>`:'')(dlInfo(d))}</div>
-   <div class="tt">${esc(d.task)||'<i class="mut">(sin título)</i>'}</div>${d.comments?`<div class="tm">${esc(d.comments)}</div>`:''}
+   <div class="tt">${esc(d.task)||'<i class="mut">(sin título)</i>'}</div>${d.comments?`<div class="tm">${cmHtml(d)}</div>`:''}
    <div class="bt"><span class="bdg big ${STK[d.status]||'k-ns'}" data-cyc>${esc(d.status)}</span><span class="mut">${d.due?'Vence '+fD(d.due):''}</span></div></div>`; }).join('')}
 </div>`;
 }
@@ -1238,13 +1253,14 @@ function openTaskSheet(id){
   const it=id?S.items.get(id):null; const d=it?{...it.data}:{list:S.view.startsWith('list:')?S.t.list:lists()[0],task:'',comments:'',start:todayISO(),due:'',project:'',high:false,status:'Not started'};
   modal(`<div class="acts top">${it?`<button class="btn danger l" id="f_del">Eliminar</button>`:''}<button class="btn" data-close>Cancelar</button><button class="btn pri" id="f_ok">${it?'Guardar':'Crear'}</button></div>
    <label class="f" style="margin-top:4px">Tarea</label><textarea class="inp" id="f_task" rows="2" style="min-height:58px">${esc(d.task)}</textarea>
-   <label class="f">Comentarios</label><textarea class="inp" id="f_com" rows="4">${esc(d.comments)}</textarea>
+   <label class="f">Comentarios</label>${cmDates(d).some(Boolean)?`<div class="inp cmv" id="f_cmv" tabindex="0" title="Toca para editar">${cmHtml(d)}</div>`:''}<textarea class="inp" id="f_com" rows="4" ${cmDates(d).some(Boolean)?'hidden':''}>${esc(d.comments)}</textarea>
    <div class="g2"><div><label class="f">Inicio</label><input class="inp" type="date" id="f_start" value="${esc(d.start||'')}"></div><div><label class="f">Vencimiento</label><input class="inp" type="date" id="f_due" value="${esc(d.due||'')}"></div></div>
    <div><div><label class="f">Lista</label><select class="inp" id="f_list">${lists().map(l=>`<option ${l===(d.list||'INSTRA')?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
    <label class="f">Estado</label><div class="seg" id="f_st">${STATUSES.map(s=>`<button type="button" class="${STCLS[s]} ${s===d.status?'on':''}" data-s="${s}"><i class="sq"></i>${s}</button>`).join('')}</div>
    <label class="f">Prioridad</label><div class="seg"><button type="button" id="f_hi" class="${d.high?'on':''}">! High</button></div>
    ${it?`<label class="f">Fotos</label><div class="att mini" id="f_pics"></div>`:''}`);
   if(it) drawSheetPics(it.id);
+  { const cv=$('#f_cmv'); if(cv) cv.onclick=cv.onfocus=()=>{ if(!cv.isConnected||String(getSelection())) return; const ta=$('#f_com'), H=cv.offsetHeight; cv.remove(); ta.hidden=false; ta.style.minHeight=Math.min(H,innerHeight*.6)+'px'; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }; }
   let st=d.status, hi=!!d.high;
   $$('#f_st button').forEach(b=>b.onclick=()=>{ st=b.dataset.s; $$('#f_st button').forEach(x=>x.classList.toggle('on',x===b)); });
   $('#f_hi').onclick=e=>{ hi=!hi; e.currentTarget.classList.toggle('on',hi); };
@@ -3454,7 +3470,7 @@ async function pushRefresh(){ try{ if(!S.cloud||!ls.get('mgg.push.on',false)||!p
     await pushSave(sub); }catch(e){ console.warn('avisos',e); } }
 
 /* ---- actualización automática: si hay una versión nueva publicada, recarga ---- */
-const APP_VER='202612302050';
+const APP_VER='202612302115';
 async function checkUpdate(){ try{ if(!navigator.onLine||location.protocol==='file:') return; const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER='(\d+)'/); if(!m||m[1]===APP_VER||m[1]<APP_VER) return;
   if(S.editor||S.modal||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ toast('Hay una versión nueva: se aplicará al recargar'); return; }
   if(sessionStorage.getItem('mgg.upd')===m[1]) return; sessionStorage.setItem('mgg.upd',m[1]); location.reload(); }catch(e){} }
