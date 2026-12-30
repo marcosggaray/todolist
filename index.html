@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-AFWVJ46iC/Y6kNZBsBF4Sp1LQB5puLy+CVhHf4SAqLk=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-lrcbgS9e0ngGaTuf5s9/YYWJLyOytDjJVZJtkYtlARo=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -354,6 +354,8 @@ table.sh{border-collapse:collapse;table-layout:fixed;font-family:Calibri,Carlito
 .lk:hover .x b{text-decoration:underline}
 .lk .x span{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lk .ib{opacity:0} .lk:hover .ib{opacity:1}
+.tgrip{cursor:grab;color:var(--mut);letter-spacing:-2px;padding:6px 8px 6px 2px;touch-action:none;user-select:none;-webkit-user-select:none}
+#tabord .lrow{padding:3px 0} #tabord .lrow.drag{background:var(--line);opacity:.85} #tabord .lrow.drag .tgrip{cursor:grabbing}
 .calcw{display:grid;grid-template-columns:minmax(0,380px) minmax(0,320px);gap:40px;align-items:start;justify-content:center;padding-top:20px}
 .disp{border-bottom:1px solid var(--ink);padding:10px 0 12px;text-align:right;margin-bottom:14px}
 .disp .ex{color:var(--mut);font-size:13px;min-height:20px;word-break:break-all}
@@ -719,7 +721,7 @@ td .bk{margin:0}
   .cg{grid-template-columns:24px repeat(7,minmax(0,1fr))}
   .cg .h{padding:6px 2px;text-align:center;font-size:9.5px}
   .calhd h2{min-width:0;font-size:22px;flex:1}
-  .set,.calcw{grid-template-columns:minmax(0,1fr)}
+  .set,.calcw{grid-template-columns:minmax(0,1fr)} .set .lrow{flex-wrap:wrap}
   .lgrid{grid-template-columns:minmax(0,1fr)} .lgrid>.lgc{max-height:none;grid-column:auto!important;grid-row:auto!important} .lrsz{display:none} .lscroll{overflow:visible}
   .lk .ib{opacity:1}
   .ovl{align-items:flex-end;padding:0}
@@ -924,13 +926,19 @@ async function delMedia(noteId,attId){
 /* =====================================================================
    SHELL
    ===================================================================== */
-function lists(){ const s=new Set(['INSTRA','PERSONAL']); for(const t of all('task')) s.add(t.data.list||'INSTRA'); for(const l of setting('lists',[])) s.add(l); for(const l of setting('hiddenLists',[])) s.delete(l); if(!s.size) s.add('INSTRA'); return [...s]; }
+/* Orden de las pestañas: setting 'tabOrder' = claves 'list:NOMBRE' | 'sheet:id' | apartado. Lo que no esté en la lista (pestañas nuevas) sale detrás de su vecina del orden de fábrica. */
+const NAVS=[['calendar','Calendario'],['notes','Notas'],['nb','Docs'],['links','Links'],['vault','Contraseñas'],['finances','Finanzas'],['calc','Calculadora']];
+const tabKind=k=>k.startsWith('list:')?'Tareas':k.startsWith('sheet:')?'Chuleta':'Apartado';
+function tabOrder(base){ const ord=setting('tabOrder',null); if(!Array.isArray(ord)) return base; const has=new Set(base), out=[...new Set(ord)].filter(k=>has.has(k)), inn=new Set(out);
+  base.forEach((k,i)=>{ if(!inn.has(k)){ out.splice(i?out.indexOf(base[i-1])+1:0,0,k); inn.add(k); } }); return out; }
+function tabKeys(){ return tabOrder([...lists0().map(l=>'list:'+l),...sheets0().map(x=>'sheet:'+x.id),...NAVS.map(x=>x[0])]); }
+const tabName=k=>k.startsWith('list:')?k.slice(5):k.startsWith('sheet:')?(S.items.get(k.slice(6))?.data.name||''):(NAVS.find(x=>x[0]===k)||['',''])[1];
+const lists=()=>tabOrder(lists0().map(l=>'list:'+l)).map(k=>k.slice(5));
+function lists0(){ const s=new Set(['INSTRA','PERSONAL']); for(const t of all('task')) s.add(t.data.list||'INSTRA'); for(const l of setting('lists',[])) s.add(l); for(const l of setting('hiddenLists',[])) s.delete(l); if(!s.size) s.add('INSTRA'); return [...s]; }
 function buildNav(){
   const v=S.view, tabs=$('#tabs'), sl=tabs.scrollLeft, open=l=>all('task').filter(x=>(x.data.list||'INSTRA')===l&&x.data.status!=='Finished').length;
-  tabs.innerHTML = lists().map(l=>`<button class="tab ${v==='list:'+l?'on':''}" data-v="list:${esc(l)}">${esc(l)}<small>${open(l)}</small></button>`).join('')
-   + (sheets().length?`<span class="tsep"></span>`+sheets().map(s=>`<button class="tab ${v==='sheet:'+s.id?'on':''}" data-v="sheet:${s.id}">${esc(s.data.name)}</button>`).join(''):'')
-   + `<span class="tsep"></span>`
-   + [['calendar','Calendario'],['notes','Notas'],['nb','Docs'],['links','Links'],['vault','Contraseñas'],['finances','Finanzas'],['calc','Calculadora']].map(([k,l])=>`<button class="tab ${v===k?'on':''}" data-v="${k}">${l}</button>`).join('');
+  const ks=tabKeys(), runs=ks.filter((k,i)=>!i||tabKind(k)!==tabKind(ks[i-1])).length, sep=runs<=new Set(ks.map(tabKind)).size; // separadores solo si los tipos van agrupados
+  tabs.innerHTML = ks.map((k,i)=>(sep&&i&&tabKind(k)!==tabKind(ks[i-1])?'<span class="tsep"></span>':'')+`<button class="tab ${v===k?'on':''}" data-v="${esc(k)}">${esc(tabName(k))}${k.startsWith('list:')?`<small>${open(k.slice(5))}</small>`:''}</button>`).join('');
   tabs.scrollLeft=sl; $('#navset').classList.toggle('on',v==='settings');
 }
 document.addEventListener('click',e=>{ if(e.target.closest('#navsrch')) openSearch(); });
@@ -1819,7 +1827,8 @@ function hexTint(hex,t){ let r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.sl
 const THEMEC=['#ffffff','#000000','#e7e6e6','#44546a','#4472c4','#ed7d31','#a5a5a5','#ffc000','#5b9bd5','#70ad47'];
 const STDC=['#c00000','#ff0000','#ffc000','#ffff00','#92d050','#00b050','#00b0f0','#0070c0','#002060','#7030a0'];
 const PALETTE=[THEMEC,...[[.8,-.05,.5],[.6,-.15,.35],[.4,-.25,.25],[-.25,-.35,.15],[-.5,-.5,.05]].map(([t,tw,tb])=>THEMEC.map((c,i)=>i===0?hexTint(c,tw):i===1?hexTint('#000000',1-tb*2<0?0:Math.min(.95,tb*2)):hexTint(c,t)))];
-const sheets=()=>all('sheet').sort((a,b)=>(a.data.order??0)-(b.data.order??0)||a.data.name.localeCompare(b.data.name));
+const sheets=()=>tabOrder(sheets0().map(x=>'sheet:'+x.id)).map(k=>S.items.get(k.slice(6)));
+const sheets0=()=>all('sheet').sort((a,b)=>(a.data.order??0)-(b.data.order??0)||a.data.name.localeCompare(b.data.name));
 function curSheet(){ const ss=sheets(); let s=ss.find(x=>x.id===S.sh.id); if(!s&&ss.length){ s=ss[0]; S.sh.id=s.id; } return s; }
 const ZK=()=>'mgg.zoom.'+(isMobile()?'m':'d');
 const zoom=()=>ls.get(ZK(),isMobile()?.8:1);
@@ -2548,7 +2557,6 @@ function sheetAction(a,id){
   const ss=sheets(), i=ss.findIndex(x=>x.id===id), sh=ss[i]; if(!sh) return;
   if(a==='ren') prompt2('Renombrar chuleta','Nombre',v=>{ v=v.trim().toUpperCase(); if(v){ sh.data={...sh.data,name:v}; put(sh); } },sh.data.name);
   if(a==='dup'){ const d=JSON.parse(JSON.stringify(sh.data)); d.name=d.name+' (COPIA)'; const it=create('sheet',d); ss.splice(i+1,0,it); renumber(ss); }
-  if(a==='up'&&i>0){ ss.splice(i-1,0,ss.splice(i,1)[0]); renumber(ss); } if(a==='down'&&i<ss.length-1){ ss.splice(i+1,0,ss.splice(i,1)[0]); renumber(ss); }
   if(a==='exp') dl(`chuleta_${sh.data.name}.json`,JSON.stringify({type:'mgg-sheets',v:1,sheets:[sh.data]}),'application/json');
   if(a==='del') confirm2('Eliminar chuleta '+sh.data.name,'Se borra en todos los dispositivos.',()=>remove(sh.id));
 }
@@ -3164,6 +3172,21 @@ document.addEventListener('keydown',e=>{ if(S.view!=='calc'||S.modal||e.ctrlKey|
    SETTINGS + IMPORT / EXPORT
    ===================================================================== */
 function cfg(){ const o=ls.get('mgg.cfg',{}); return {url:o.url!=null?o.url:CONFIG.SUPABASE_URL,key:o.key!=null?o.key:CONFIG.SUPABASE_ANON_KEY}; }
+function bindTabOrder(){
+  const box=$('#tabord'), save=()=>setSetting('tabOrder',$$('[data-tk]',box).map(x=>x.dataset.tk));
+  if($('#tabrst')) $('#tabrst').onclick=()=>setSetting('tabOrder',null);
+  if(S.tabFocus){ const [k,d]=S.tabFocus, bs=$$('[data-tk]',box).find(x=>x.dataset.tk===k)?.querySelectorAll('[data-tmv]'); S.tabFocus=null; if(bs) [...bs].sort((a,b)=>(b.dataset.tmv===d)-(a.dataset.tmv===d)).find(b=>!b.disabled)?.focus({preventScroll:true}); }
+  box.onclick=e=>{ const b=e.target.closest('[data-tmv]'); if(!b) return; const row=b.closest('[data-tk]'), up=b.dataset.tmv==='-1', o=up?row.previousElementSibling:row.nextElementSibling; if(!o) return; up?row.after(o):row.before(o); S.tabFocus=[row.dataset.tk,b.dataset.tmv]; save(); };
+  box.onpointerdown=e=>{ const g=e.target.closest('.tgrip'); if(!g||e.button) return; e.preventDefault(); const row=g.closest('[data-tk]'), was=$$('[data-tk]',box).map(x=>x.dataset.tk).join('\n'), mid=x=>{ const q=x.getBoundingClientRect(); return q.top+q.height/2; };
+    g.setPointerCapture(e.pointerId); S.drag={mode:'tabs'}; row.classList.add('drag'); let y=e.clientY, raf=0;
+    // se mueven las filas vecinas, no la arrastrada: si saliera del DOM se perdería la captura del puntero
+    const place=()=>{ let o; while((o=row.nextElementSibling)&&y>mid(o)) row.before(o); while((o=row.previousElementSibling)&&y<mid(o)) row.after(o); };
+    const loop=()=>{ const d=y<90?-9:y>innerHeight-60?9:0; if(d){ (isMobile()?window:$('#view')).scrollBy(0,d); place(); } raf=requestAnimationFrame(loop); };
+    const mv=ev=>{ y=ev.clientY; if(!raf) raf=requestAnimationFrame(loop); place(); };
+    const end=ev=>{ cancelAnimationFrame(raf); g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',end); g.removeEventListener('pointercancel',end); row.classList.remove('drag'); S.drag=null;
+      if(ev.type==='pointerup'&&$$('[data-tk]',box).map(x=>x.dataset.tk).join('\n')!==was) save(); else scheduleRender(); };
+    g.addEventListener('pointermove',mv); g.addEventListener('pointerup',end); g.addEventListener('pointercancel',end); };
+}
 function rSettings(){
   const c=cfg(), L=lists();
   $('#view').innerHTML=`<div class="set">
@@ -3171,12 +3194,15 @@ function rSettings(){
      <label class="f">Project URL</label><input class="inp" id="c_url" value="${esc(c.url)}" placeholder="https://xxxx.supabase.co">
      <label class="f">anon public key</label><input class="inp" id="c_key" value="${esc(c.key)}">
      <div class="row wrap" style="margin-top:14px"><button class="btn pri" id="c_save">Guardar y conectar</button>${S.cloud?'<button class="btn" id="c_out">Cerrar sesión</button>':''}</div></section>
+   <section><h3 class="sec">Orden de las pestañas</h3><p>Arrastra por ⋮⋮ o usa las flechas. Se guarda en tu cuenta y vale para todos tus dispositivos.</p>
+     <div id="tabord">${tabKeys().map((k,i,a)=>`<div class="lrow" data-tk="${esc(k)}"><span class="tgrip" title="Arrastra para ordenar">⋮⋮</span><b>${esc(tabName(k))}</b><span class="mut" style="font-size:11px">${tabKind(k)}</span><button class="btn ghost sm" data-tmv="-1" ${i?'':'disabled'} title="Subir" aria-label="Subir ${esc(tabName(k))}">↑</button><button class="btn ghost sm" data-tmv="1" ${i<a.length-1?'':'disabled'} title="Bajar" aria-label="Bajar ${esc(tabName(k))}">↓</button></div>`).join('')}</div>
+     ${Array.isArray(setting('tabOrder',null))?'<button class="btn sm" style="margin-top:12px" id="tabrst">Volver al orden original</button>':''}</section>
    <section><h3 class="sec">Listas de tareas</h3>${L.map(l=>`<div class="lrow"><b>${esc(l)}</b><span class="mut" style="font-size:11px">${all('task').filter(t=>(t.data.list||'INSTRA')===l).length} tareas</span><button class="btn ghost sm" data-ren="${esc(l)}">Renombrar</button><button class="btn ghost sm" data-dell="${esc(l)}" style="color:var(--bad)">Eliminar</button></div>`).join('')}
      <button class="btn sm" style="margin-top:12px" data-addlist>${I('plus')}Nueva lista</button></section>
    <section><h3 class="sec">Importar desde el Excel</h3><p>DIARY_MGG.xlsx → tareas (INSTRA y PERSONAL), calendario, links de ONT5/TOLEDO y contraseñas (con la bóveda desbloqueada). Lo que ya existe se actualiza, no se duplica. Las chuletas se importan con su .json, en la sección Chuletas.</p>
      <div class="row wrap" style="font-size:12.5px;gap:16px;margin:4px 0 12px"><label class="row"><input type="checkbox" id="i_t" checked>Tareas</label><label class="row"><input type="checkbox" id="i_c" checked>Calendario</label><label class="row"><input type="checkbox" id="i_l" checked>Links</label><label class="row"><input type="checkbox" id="i_p" ${S.vault.key?'checked':'disabled'}>Contraseñas${S.vault.key?'':' (desbloquea primero)'}</label></div>
      <label class="btn pri" style="cursor:pointer">Elegir .xlsx<input type="file" id="i_file" accept=".xlsx,.xlsm" hidden></label><p id="i_msg" style="margin-top:10px"></p></section>
-   <section><h3 class="sec">Chuletas</h3>${sheets().map((x,i,a)=>`<div class="lrow"><b>${esc(x.data.name)}</b><button class="btn ghost sm" data-sha="up" data-id="${x.id}" ${i?'':'disabled'} title="Subir">↑</button><button class="btn ghost sm" data-sha="down" data-id="${x.id}" ${i<a.length-1?'':'disabled'} title="Bajar">↓</button><button class="btn ghost sm" data-sha="ren" data-id="${x.id}">Renombrar</button><button class="btn ghost sm" data-sha="dup" data-id="${x.id}">Duplicar</button><button class="btn ghost sm" data-sha="exp" data-id="${x.id}">Exportar</button><button class="btn ghost sm" data-sha="del" data-id="${x.id}" style="color:var(--bad)">Eliminar</button></div>`).join('')||'<p>Sin chuletas.</p>'}
+   <section><h3 class="sec">Chuletas</h3>${sheets().map(x=>`<div class="lrow"><b>${esc(x.data.name)}</b><button class="btn ghost sm" data-sha="ren" data-id="${x.id}">Renombrar</button><button class="btn ghost sm" data-sha="dup" data-id="${x.id}">Duplicar</button><button class="btn ghost sm" data-sha="exp" data-id="${x.id}">Exportar</button><button class="btn ghost sm" data-sha="del" data-id="${x.id}" style="color:var(--bad)">Eliminar</button></div>`).join('')||'<p>Sin chuletas.</p>'}
      <div class="row wrap" style="margin-top:12px"><button class="btn sm" id="shnew">${I('plus')}Nueva chuleta</button><label class="btn sm" style="cursor:pointer">Importar .json<input type="file" id="i_sh" accept=".json,application/json" hidden></label></div><p id="i_shmsg" style="margin-top:10px"></p></section>
    <section><h3 class="sec">Más importaciones</h3><p>Fotos de las tareas (.json) y datos de Finanzas (.json, necesita la contraseña maestra desbloqueada).</p>
      <div class="row wrap"><label class="btn sm" style="cursor:pointer">Fotos de tareas<input type="file" id="i_pics" accept=".json" hidden></label><label class="btn sm" style="cursor:pointer">Finanzas<input type="file" id="i_fin" accept=".json" hidden></label></div><p id="i_more" style="margin-top:10px">${esc(S.moreMsg||'')}</p></section>
@@ -3194,6 +3220,7 @@ function rSettings(){
   if(S.cloud) $('#c_out').onclick=async()=>{ await S.cloud.auth.signOut(); location.reload(); };
   $('#p_vac').onchange=e=>setSetting('vacDays',+e.target.value||23);
   $('#shnew').onclick=()=>addSheet();
+  bindTabOrder();
   pushBox(); mfaBox(); bkBox();
   $('#p_lock').onchange=e=>{ ls.set('mgg.lockMin',+e.target.value); if(S.vault.key) S.vault.last=Date.now(); toast('Guardado'); };
   $('#p_biooff')&&($('#p_biooff').onclick=()=>{ const r=bioGet(); if(r) IDB.del('bio-'+r.credId); localStorage.removeItem(bioKey()); render(); });
@@ -3207,7 +3234,7 @@ function rSettings(){
     try{ const o=JSON.parse(await f.text()); if(o.type!=='mgg-fin') throw new Error('No es un archivo de finanzas'); FIN=o.fin; fillIsins(); await saveFin(); m.textContent='✓ Finanzas importadas'; }catch(err){ m.textContent='✕ '+err.message; } e.target.value=''; }; $$('[data-sha]').forEach(b=>b.onclick=()=>sheetAction(b.dataset.sha,b.dataset.id));
   $('#p_th').onchange=e=>{ document.documentElement.dataset.theme=e.target.value; ls.set('mgg.theme',e.target.value); };
   $('#x_csv').onclick=exportCSV; $('#x_json').onclick=exportJSON;
-  $$('[data-ren]').forEach(b=>b.onclick=()=>{ const o=b.dataset.ren; prompt2('Renombrar lista','Nombre',v=>{ v=v.trim().toUpperCase(); if(!v||v===o) return; for(const t of all('task')) if((t.data.list||'INSTRA')===o){ t.data={...t.data,list:v}; put(t); } setSetting('lists',[...new Set([...setting('lists',[]).filter(x=>x!==o),v])]); setSetting('hiddenLists',[...new Set([...setting('hiddenLists',[]),o])].filter(x=>x!==v)); },o); });
+  $$('[data-ren]').forEach(b=>b.onclick=()=>{ const o=b.dataset.ren; prompt2('Renombrar lista','Nombre',v=>{ v=v.trim().toUpperCase(); if(!v||v===o) return; for(const t of all('task')) if((t.data.list||'INSTRA')===o){ t.data={...t.data,list:v}; put(t); } for(const x of all('incid')) if((x.data.list||'INDITEX')===o) update(x.id,{list:v}); const cw={...(setting('colW',{})||{})}; if(cw[o]){ cw[v]=cw[o]; delete cw[o]; setSetting('colW',cw); } const to=setting('tabOrder',null); if(Array.isArray(to)) setSetting('tabOrder',[...new Set(to.map(k=>k==='list:'+o?'list:'+v:k))]); setSetting('lists',[...new Set([...setting('lists',[]).filter(x=>x!==o),v])]); setSetting('hiddenLists',[...new Set([...setting('hiddenLists',[]),o])].filter(x=>x!==v)); },o); });
   $$('[data-dell]').forEach(b=>b.onclick=()=>{ const o=b.dataset.dell, n=all('task').filter(t=>(t.data.list||'INSTRA')===o); confirm2('Eliminar lista '+o,n.length?`Se borrarán también sus ${n.length} tareas.`:'',()=>{ n.forEach(t=>remove(t.id)); setSetting('lists',setting('lists',[]).filter(x=>x!==o)); setSetting('hiddenLists',[...new Set([...setting('hiddenLists',[]),o])]); }); });
   const say=(sel,h)=>{ S['msg'+sel]=h; const m=$(sel); if(m) m.innerHTML=h; };
   if(S['msg#i_msg']) $('#i_msg').innerHTML=S['msg#i_msg']; if(S['msg#i_shmsg']) $('#i_shmsg').innerHTML=S['msg#i_shmsg'];
@@ -3419,7 +3446,7 @@ async function pushRefresh(){ try{ if(!S.cloud||!ls.get('mgg.push.on',false)||!p
     await pushSave(sub); }catch(e){ console.warn('avisos',e); } }
 
 /* ---- actualización automática: si hay una versión nueva publicada, recarga ---- */
-const APP_VER='202612071545';
+const APP_VER='202612301945';
 async function checkUpdate(){ try{ if(!navigator.onLine||location.protocol==='file:') return; const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER='(\d+)'/); if(!m||m[1]===APP_VER||m[1]<APP_VER) return;
   if(S.editor||S.modal||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ toast('Hay una versión nueva: se aplicará al recargar'); return; }
   if(sessionStorage.getItem('mgg.upd')===m[1]) return; sessionStorage.setItem('mgg.upd',m[1]); location.reload(); }catch(e){} }
