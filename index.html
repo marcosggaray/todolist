@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-04eGo3tBqAAvnomPaJ7+vZ2zhfZjyU/TefxArizq4gE=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cgS2Q9VVeoVqS9+e2h499GTUIXU2vthGJIcFGew3PfA=' 'sha256-w/9WXfOm1THctO2FVdN/XEUN0D+Ho9l1va+1ntShn5o=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://vbzckbybbaavhckvtjtn.supabase.co wss://vbzckbybbaavhckvtjtn.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -596,7 +596,7 @@ body.colrs,body.colrs *{cursor:col-resize!important;user-select:none} body.rowrs
 .gi{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer}
 .gi.on,.gi:hover{background:var(--soft)} .gi b{display:block;font-weight:500;font-size:13px} .gi small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
 .gi.lk b{font-weight:400;color:var(--mut)} .gic{width:18px;text-align:center;color:var(--mut);flex:none;padding-top:1px}
-.gi mark{background:#ffe58f;color:inherit;border-radius:2px;padding:0 1px} .gmore{font-size:11px;color:var(--mut);padding:2px 10px 6px 38px}
+.gi mark{background:#ffe58f;color:inherit;border-radius:2px;padding:0 1px} .gmore.lk{cursor:pointer} .gmore.lk:hover{color:var(--ink,inherit);text-decoration:underline} #gnb:empty{display:none} .gmore{font-size:11px;color:var(--mut);padding:2px 10px 6px 38px}
 .note.flash{box-shadow:0 0 0 3px #ffd666,0 18px 40px rgba(0,0,0,.18)}
 .conv{max-width:1100px}
 .seg2.big button{font-size:11px;padding:7px 16px}
@@ -970,8 +970,9 @@ function buildNav(){
 }
 document.addEventListener('click',e=>{ if(e.target.closest('#navsrch')) openSearch(); });
 function go(v){ if(S.view==='nb'&&v!=='nb') window.NBX?.leave(); if(!String(v).startsWith('sheet:')){ $('#frp')?.remove(); cmTip(null,false); } S.bioTried=false; endEdit(false); closePicker(); closePal(); S.view=v; render(); $('#view').scrollTop=0; if(isMobile()) scrollTo(0,0); const t=$('#tabs .tab.on'); if(t){ const tb=$('#tabs'); tb.scrollLeft=t.offsetLeft-tb.clientWidth/2+t.offsetWidth/2; } }
+let nbLibP=null; const nbLib=()=>nbLibP ||= loadScript('notas.js?v='+APP_VER).catch(e=>{ nbLibP=null; throw e; });
 function rNb(){ if(window.NBX) return NBX.render(); const v=$('#view'); v.innerHTML='<p class="mut" style="padding:40px;text-align:center">Cargando Docs…</p>';
-  loadScript('notas.js?v='+APP_VER).then(()=>{ if(S.view==='nb'&&window.NBX) NBX.render(); }).catch(()=>{ if(S.view!=='nb') return; v.innerHTML='<p class="mut" style="padding:40px;text-align:center">No se pudo cargar Docs. <button class="btn sm" id="nbretry">Reintentar</button></p>'; $('#nbretry').onclick=()=>{ $('script[src^="notas.js"]')?.remove(); rNb(); }; }); }
+  nbLib().then(()=>{ if(S.view==='nb'&&window.NBX) NBX.render(); }).catch(()=>{ if(S.view!=='nb') return; v.innerHTML='<p class="mut" style="padding:40px;text-align:center">No se pudo cargar Docs. <button class="btn sm" id="nbretry">Reintentar</button></p>'; $('#nbretry').onclick=()=>{ $('script[src^="notas.js"]')?.remove(); rNb(); }; }); }
 function render(){
   S.dirty=false; const v=S.view; buildNav();
   const view=$('#view'); view.onclick=null; view.className='';
@@ -2869,6 +2870,7 @@ function searchAll(q){
       out.push({g:'Chuletas',ic:'▦',t:cut(txt),s:`${d.name} · ${addr(r,cc)}`,go:()=>{ go('sheet:'+sh.id); S.sh.a={r,c:cc}; S.sh.f={r,c:cc}; S.sh.forceA=true; render(); drawSel(true); }}); } }
   for(const l of all('link')){ const d=l.data; if(!hit([d.title,d.url,d.group].join(' '))) continue; out.push({g:'Links',ic:'↗',t:cut(d.title||d.url),s:`${d.group||'General'} · ${cut(d.url,60)}`,go:()=>window.open(d.url,'_blank','noopener')}); }
   for(const n of all('nbook')){ const d=n.data; if(!hit(d.title||'')) continue; out.push({g:'Docs',ic:'✎',t:cut(d.title||'Sin título'),s:`${d.n||1} pág.${d.folder?' · '+d.folder:''}`,go:()=>{ S.nbOpen=n.id; go('nb'); }}); }
+  if(window.NBX?.find) for(const x of NBX.find(terms)) out.push({g:'Dentro de los Docs',ic:'¶',t:x.t,s:`${x.title} · página ${x.i+1}`,rank:x.rank,go:()=>{ S.nbOpen=x.id; S.nbAt={i:x.i,terms}; go('nb'); }});
   for(const n of all('note')){ const d=n.data; if(!hit(d.text||'')) continue; out.push({g:'Notas',ic:'▢',t:cut((d.text||'').split('\n')[0]||'(nota)'),s:(boardName(noteBoard(n))+' · ')+snip(d.text),go:()=>{ ls.set('mgg.board',noteBoard(n)); go('notes'); setTimeout(()=>{ const el=$(`[data-note="${n.id}"]`); if(el){ el.scrollIntoView({block:'center',inline:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1600); } },80); }}); }
   const toCal=day=>()=>{ const dd=pD(day); S.cal.y=dd.getFullYear(); S.cal.m=dd.getMonth(); S.cal.sel=day; S.cal.sel2=null; go('calendar'); };
   for(const e of all('event')){ const d=e.data; if(hit([d.title,d.type,d.notes].join(' '))) out.push({g:'Calendario',ic:'◷',t:cut(d.title),s:`${d.type} · ${fD(d.date)}`,go:toCal(d.date)}); }
@@ -2880,22 +2882,29 @@ function searchAll(q){
 }
 function openSearch(){
   if(S.modal&&$('.mdl.srch')) return; closeModal();
-  modal(`<div class="srow">${I('search')}<input id="gq" placeholder="Buscar en tareas, chuletas, links, notas, calendario…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div id="gres" class="gres"><p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p></div>`,'srch');
-  const inp=$('#gq'), box=$('#gres'); let res=[], sel=0, tm;
-  const draw=()=>{ if(!inp.value.trim()){ box.innerHTML='<p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p>'; res=[]; return; }
-    const all_=searchAll(inp.value); const G=['Tareas','Chuletas','Links','Notas','Docs','Calendario','Contraseñas']; res=[]; let h='';
-    for(const g of G){ const xs=all_.filter(x=>x.g===g).sort((a,b)=>(a.rank||0)-(b.rank||0)); if(!xs.length) continue; const lim=g==='Tareas'?12:8;
+  modal(`<div class="srow">${I('search')}<input id="gq" placeholder="Buscar en tareas, chuletas, links, notas, Docs, calendario…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div id="gres" class="gres"><p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p></div>`,'srch');
+  const inp=$('#gq'), box=$('#gres'); let res=[], sel=0, tm, more={}, asked=false;
+  // texto de los Docs: se prepara en segundo plano la primera vez que se busca algo
+  const nbMsg=()=>{ const T=window.NBX?.txt, mb=b=>Math.max(1,Math.round(b/1048576))+' MB'; if(!all('nbook').length) return ''; if(!T) return asked==='err'?'No se pudo abrir Docs para buscar dentro.':'Preparando los Docs…';
+    if(T.p) return `Leyendo los Docs por primera vez en este dispositivo…${T.total?` ${T.done} de ${T.total} páginas`:''}`; const m=[];
+    if(T.need) m.push(`<button class="btn sm" id="gnbdl">Leer los Docs (bajar ${mb(T.need)})</button>`);
+    if(T.err.length) m.push('No se pudo leer: '+T.err.map(esc).join(', ')); const bad=T.bad.map(i=>S.items.get(i)?.data.title).filter(Boolean); if(bad.length) m.push('Sin texto que buscar (escaneado): '+bad.map(esc).join(', ')); return m.join('<br>'); };
+  const nbUpd=full=>{ if(!inp.isConnected||!inp.value.trim()) return; if(full) return draw(true); const e=$('#gnb'); if(e) e.innerHTML=nbMsg(); };
+  const nbPrep=force=>{ if(!all('nbook').length||(asked&&!force)) return; asked=true; nbLib().then(()=>{ NBX.prep(nbUpd,force); nbUpd(true); }).catch(()=>{ asked='err'; nbUpd(false); }); };
+  const draw=keep=>{ if(!inp.value.trim()){ box.innerHTML='<p class="mut ghint">Escribe para buscar. ↑↓ para moverte, Enter para abrir.</p>'; res=[]; return; }
+    nbPrep(); const oldSel=sel, oldTop=box.scrollTop; const all_=searchAll(inp.value); const G=['Tareas','Chuletas','Links','Notas','Docs','Dentro de los Docs','Calendario','Contraseñas']; res=[]; let h='';
+    for(const g of G){ const xs=all_.filter(x=>x.g===g).sort((a,b)=>(a.rank||0)-(b.rank||0)); if(!xs.length) continue; const lim=more[g]?300:g==='Tareas'?12:8;
       h+=`<div class="gg">${g} <span>${xs.length}</span></div>`; for(const x of xs.slice(0,lim)){ h+=`<div class="gi ${x.lock?'lk':''}" data-i="${res.length}"><span class="gic">${x.ic}</span><div><b>${hlq(esc(x.t),inp.value)}</b>${x.s?`<small>${hlq(esc(x.s),inp.value)}</small>`:''}</div></div>`; res.push(x); }
-      if(xs.length>lim) h+=`<div class="gmore">+${xs.length-lim} más · afina la búsqueda</div>`; }
-    box.innerHTML=h||'<p class="mut ghint">Sin resultados</p>'; sel=0; mark(); };
-  const mark=()=>{ $$('.gi',box).forEach(x=>x.classList.toggle('on',+x.dataset.i===sel)); $(`.gi[data-i="${sel}"]`,box)?.scrollIntoView({block:'nearest'}); };
+      if(xs.length>lim) h+=more[g]?`<div class="gmore">+${xs.length-lim} más · afina la búsqueda</div>`:`<div class="gmore lk" data-more="${esc(g)}">+${xs.length-lim} más · ver todos</div>`; }
+    const nm=nbMsg(); box.innerHTML=(h||'<p class="mut ghint">Sin resultados</p>')+`<p class="mut ghint" id="gnb">${nm}</p>`; if(keep===true&&oldSel<res.length){ sel=oldSel; mark(true); box.scrollTop=oldTop; } else { sel=0; mark(); } };
+  const mark=still=>{ $$('.gi',box).forEach(x=>x.classList.toggle('on',+x.dataset.i===sel)); if(!still) $(`.gi[data-i="${sel}"]`,box)?.scrollIntoView({block:'nearest'}); };
   const openI=i=>{ const x=res[i]; if(!x) return; closeModal(); x.go(); };
-  inp.oninput=()=>{ clearTimeout(tm); tm=setTimeout(draw,90); };
+  inp.oninput=()=>{ clearTimeout(tm); more={}; tm=setTimeout(draw,90); };
   inp.onkeydown=e=>{ if(e.key==='ArrowDown'){ e.preventDefault(); sel=Math.min(res.length-1,sel+1); mark(); } else if(e.key==='ArrowUp'){ e.preventDefault(); sel=Math.max(0,sel-1); mark(); } else if(e.key==='Enter'){ e.preventDefault(); openI(sel); } };
-  box.onclick=e=>{ const it=e.target.closest('.gi'); if(it) openI(+it.dataset.i); };
+  box.onclick=e=>{ if(e.target.id==='gnbdl') return nbPrep(true); const mo=e.target.closest('[data-more]'); if(mo){ more[mo.dataset.more]=1; return draw(true); } const it=e.target.closest('.gi'); if(it) openI(+it.dataset.i); };
   setTimeout(()=>inp.focus(),30);
 }
-function hlq(html,q){ const ts=q.trim().split(/\s+/).filter(x=>x.length>1).map(x=>esc(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')); if(!ts.length) return html; return html.replace(new RegExp('('+ts.join('|')+')','ig'),'<mark>$1</mark>'); }
+function hlq(html,q){ const ts=q.trim().split(/\s+/).filter(x=>x.length>1).map(x=>esc(norm(x)).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[aeioun]/g,c=>({a:'[aáàâä]',e:'[eéèêë]',i:'[iíìîï]',o:'[oóòôö]',u:'[uúùûü]',n:'[nñ]'})[c])); if(!ts.length) return html; return html.replace(new RegExp('('+ts.join('|')+')','ig'),'<mark>$1</mark>'); }
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); e.stopPropagation(); if(S.editor) endEdit(true); openSearch(); } },true);
 
 /* =====================================================================
@@ -3474,7 +3483,7 @@ async function pushRefresh(){ try{ if(!S.cloud||!ls.get('mgg.push.on',false)||!p
     await pushSave(sub); }catch(e){ console.warn('avisos',e); } }
 
 /* ---- actualización automática: si hay una versión nueva publicada, recarga ---- */
-const APP_VER='202612302145';
+const APP_VER='202612302200';
 async function checkUpdate(){ try{ if(!navigator.onLine||location.protocol==='file:') return; const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER='(\d+)'/); if(!m||m[1]===APP_VER||m[1]<APP_VER) return;
   if(S.editor||S.modal||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ toast('Hay una versión nueva: se aplicará al recargar'); return; }
   if(sessionStorage.getItem('mgg.upd')===m[1]) return; sessionStorage.setItem('mgg.upd',m[1]); location.reload(); }catch(e){} }
